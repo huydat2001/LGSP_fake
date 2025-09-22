@@ -405,6 +405,99 @@ function getHienTrangSuDungDat(mavung, namkiemke) {
         });
     });
 }
+function capNhatTienDoHoSo(data) {
+    return new Promise((resolve, reject) => {
+        const requiredFields = ['MaHoSo', 'NguoiXuLy', 'ThoiDiemXuLy', 'TrangThai'];
+        for (const field of requiredFields) {
+            if (!data[field]) {
+                return reject({ code: 400, message: `Missing required field: ${field}` });
+            }
+        }
+
+        const dateFields = ['ThoiDiemXuLy', 'NgayBatDau', 'NgayKetThucTheoQuyDinh'];
+        for (const dateField of dateFields) {
+            if (data[dateField] && !isValidDateFormat(data[dateField])) {
+                return reject({ code: 400, message: `Invalid date format for ${dateField}. Expected: yyyyMMddHHmmss` });
+            }
+        }
+
+        // 🔎 Check xem MaHoSo đã tồn tại chưa
+        const checkSql = `SELECT 1 FROM dvcqg_ho_so_tien_do_xu_ly WHERE ma_ho_so = ? LIMIT 1`;
+        db.query(checkSql, [data.MaHoSo], (err, rows) => {
+            if (err) {
+                console.error("Error checking MaHoSo:", err);
+                return reject({ code: 500, message: "Database error" });
+            }
+
+            if (rows.length > 0) {
+                // 🚨 Nếu đã tồn tại thì báo 409 Conflict
+                return reject({ code: 409, message: `Mã hồ sơ ${data.MaHoSo} đã tồn tại (Conflict)` });
+            }
+
+            // Nếu chưa có thì INSERT mới
+            const insertSql = `
+                INSERT INTO dvcqg_ho_so_tien_do_xu_ly
+                (ma_ho_so, nguoi_xu_ly, chuc_danh, thoi_diem_xu_ly,
+                 phong_ban_xu_ly, noi_dung_xu_ly, trang_thai,
+                 ngay_bat_dau, ngay_ket_thuc_theo_quy_dinh)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `;
+
+            const params = [
+                data.MaHoSo,
+                data.NguoiXuLy,
+                data.ChucDanh || null,
+                convertToMySQLDateTime(data.ThoiDiemXuLy),
+                data.PhongBanXuLy || null,
+                data.NoiDungXuLy || null,
+                data.TrangThai,
+                convertToMySQLDateTime(data.NgayBatDau),
+                convertToMySQLDateTime(data.NgayKetThucTheoQuyDinh)
+            ];
+
+            db.query(insertSql, params, (err, results) => {
+                if (err) {
+                    console.error("Error inserting capNhatTienDoHoSo:", err);
+                    return reject({ code: 500, message: "Database error" });
+                }
+
+                resolve({
+                    success: true,
+                    affectedRows: results.affectedRows,
+                    insertId: results.insertId,
+                    message: "Data inserted successfully"
+                });
+            });
+        });
+    });
+}
+
+
+function formatDateTime(dt) {
+    if (!dt) return null;
+    const iso = new Date(dt).toISOString().slice(0, 19).replace("T", " ");
+    return iso;
+}
+
+function isValidDateFormat(dateStr) {
+    return /^\d{14}$/.test(dateStr);
+}
+
+function convertToMySQLDateTime(dateStr) {
+    if (!dateStr) return null;
+    if (!isValidDateFormat(dateStr)) return null;
+
+    const year = dateStr.substring(0, 4);
+    const month = dateStr.substring(4, 6);
+    const day = dateStr.substring(6, 8);
+    const hour = dateStr.substring(8, 10);
+    const minute = dateStr.substring(10, 12);
+    const second = dateStr.substring(12, 14);
+
+    return `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+}
+
+
 
 
 module.exports = {
@@ -445,5 +538,6 @@ module.exports = {
     dmTinhThanhPho,
     dmCongTrinhDuAn,
     getCongTrinhDuAnById,
-    getHienTrangSuDungDat
+    getHienTrangSuDungDat,
+    capNhatTienDoHoSo
 };

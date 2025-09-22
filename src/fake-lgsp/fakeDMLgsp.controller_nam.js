@@ -367,6 +367,114 @@ async function createThemHoSo(req, res) {
         console.error("Lỗi khi truy vấn:", error);
     }
 }
+
+// cập nhật tiến độ hồ sơ : Dịch vụ cập nhật tiến độ xử lý hồ sơ một cửa điện tử lên Cổng dịch vụ công quốc gia
+async function capNhatTienDoXuLyHoSo(req, res) {
+    try {
+        // Validate headers
+        const headers = req.headers;
+        const requiredHeaders = ['systemid', 'requesttime', 'authorization'];
+        for (const header of requiredHeaders) {
+            if (!headers[header]) {
+                return res.status(401).json({
+                    message: `Missing required header: ${header}`,
+                    code: "401"
+                });
+            }
+        }
+
+        // Validate body
+        const { Session, "Mã đơn vị": MaDonVi, service, data } = req.body;
+        if (!Session) return res.status(400).json({ message: "Missing required field: Session", code: "400" });
+        if (!MaDonVi) return res.status(400).json({ message: "Missing required field: Mã đơn vị", code: "400" });
+        if (!service) return res.status(400).json({ message: "Missing required field: service", code: "400" });
+        if (!data || !Array.isArray(data) || data.length === 0) {
+            return res.status(400).json({
+                message: "Missing or invalid field: data (must be non-empty array)",
+                code: "400"
+            });
+        }
+
+        // Validate từng item trong data
+        const requiredFields = ['MaHoSo', 'NguoiXuLy', 'ThoiDiemXuLy', 'TrangThai'];
+        for (let i = 0; i < data.length; i++) {
+            const item = data[i];
+            for (const field of requiredFields) {
+                if (!item[field]) {
+                    return res.status(400).json({
+                        message: `Missing required field in data[${i}]: ${field}`,
+                        code: "400"
+                    });
+                }
+            }
+            const dateFields = ['ThoiDiemXuLy', 'NgayBatDau', 'NgayKetThucTheoQuyDinh'];
+            for (const dateField of dateFields) {
+                if (item[dateField] && !/^\d{14}$/.test(item[dateField])) {
+                    return res.status(400).json({
+                        message: `Invalid date format in data[${i}].${dateField}. Expected format: yyyyMMddHHmmss`,
+                        code: "400"
+                    });
+                }
+            }
+        }
+
+        // Process từng item
+        const processedData = [];
+        for (const item of data) {
+            try {
+                const result = await fakeDMLgspService.capNhatTienDoHoSo(item);
+                processedData.push({ ...item, processed: true, result });
+            } catch (err) {
+                console.error("❌ Lỗi khi xử lý hồ sơ:", item.MaHoSo, err);
+
+                // mapping lỗi đặc biệt
+                if (err.code === 409) {
+                    return res.status(409).json({
+                        message: err.message,
+                        code: "409",
+                        data: [{ ...item, processed: false }]
+                    });
+                }
+                if (err.code === 403) {
+                    return res.status(403).json({ message: "Forbidden", code: "403" });
+                }
+                if (err.code === 429) {
+                    return res.status(429).json({ message: "Too Many Requests", code: "429" });
+                }
+                if (err.code === 503) {
+                    return res.status(503).json({ message: "Service Unavailable", code: "503" });
+                }
+                if (err.code === 504) {
+                    return res.status(504).json({ message: "Gateway Timeout", code: "504" });
+                }
+
+                // default: lỗi hệ thống
+                return res.status(500).json({
+                    message: err.message || "Internal Server Error",
+                    code: "500"
+                });
+            }
+        }
+
+        // Nếu qua được hết thì coi như thành công
+        return res.status(200).json({
+            message: "Yêu cầu thành công",
+            code: "200",
+            data: processedData
+        });
+
+    } catch (error) {
+        console.error("💥 Lỗi controller:", error);
+        return res.status(500).json({
+            message: "Internal Server Error",
+            code: "500"
+        });
+    }
+}
+
+
+
+
 module.exports = {
     dmDuongBo,
     layDuLieuTTHC,
@@ -405,5 +513,6 @@ module.exports = {
     dmTinhThanhPho,
     dmCongTrinhDuAn,
     getCongTrinhDuAnById,
-    getHienTrangSuDungDat
+    getHienTrangSuDungDat,
+    capNhatTienDoXuLyHoSo,
 };

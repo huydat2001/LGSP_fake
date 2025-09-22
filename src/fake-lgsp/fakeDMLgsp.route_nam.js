@@ -47,5 +47,13 @@ fakeDMLgspRoute.post("/luutrucoquan/themmoihoso", fakeDMLgspCtl.getHienTrangSuDu
 
 //
 fakeDMLgspRoute.get("/dm-tinh-thanh-pho", fakeDMLgspCtl.dmTinhThanhPho);
+fakeDMLgspRoute.post(
+  "/hosonghiepvu/capnhattiendo",
+  (req, res) => {
+    console.log("👉 Đã vào route capnhattiendo");
+    return fakeDMLgspCtl.capNhatTienDoXuLyHoSo(req, res);
+  }
+);
 
 module.exports = fakeDMLgspRoute;
+
