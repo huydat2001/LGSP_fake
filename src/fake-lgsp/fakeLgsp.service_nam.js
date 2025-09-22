@@ -243,6 +243,23 @@ function layGiaTriTechnicalId(mstorcmnd, headers) {
   });
 }
 
+function validateChecksum(data, checksum) {
+    // Mock checksum validation - trong thực tế cần implement theo đúng thuật toán
+    return checksum && checksum.length > 0;
+}
+
+function generateTransactionCode() {
+    return 'TXN_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+}
+
+function formatCurrency(amount) {
+    return parseInt(amount).toLocaleString('vi-VN') + ' VND';
+}
+
+
 module.exports = {
-  layGiaTriTechnicalId
+  layGiaTriTechnicalId,
+      validateChecksum,
+    generateTransactionCode,
+    formatCurrency
 };

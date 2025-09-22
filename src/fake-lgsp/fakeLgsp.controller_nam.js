@@ -1486,6 +1486,256 @@ async function layGiaTriTechnicalIdController(req, res) {
     });
   }
 }
+
+function khoiTaoGiaoDichThanhToan(req, res) {
+    try {
+        // Validate headers
+        const headers = req.headers;
+        const requiredHeaders = ['systemid', 'requesttime', 'authorization'];
+        for (const header of requiredHeaders) {
+            if (!headers[header]) {
+                return res.status(401).json({
+                    code: "401",
+                    message: `Thiếu header bắt buộc: ${header}`,
+                    data: []
+                });
+            }
+        }
+
+        // Validate body
+        const {
+            partnerCode,
+            accessKey,
+            returnUrl,
+            orderId,
+            accountPay,
+            beneficiaryCode,
+            amount,
+            orderInfo,
+            requestCode,
+            ipAddress,
+            serviceCode,
+            checksum
+        } = req.body;
+
+        const requiredFields = [
+            'partnerCode', 'accessKey', 'returnUrl', 'orderId', 
+            'accountPay', 'amount', 'orderInfo', 'requestCode', 
+            'ipAddress', 'serviceCode', 'checksum'
+        ];
+
+        for (const field of requiredFields) {
+            if (!req.body[field]) {
+                return res.status(400).json({
+                    code: "400",
+                    message: `Thiếu trường bắt buộc: ${field}`,
+                    data: []
+                });
+            }
+        }
+
+        // Validate amount
+        if (isNaN(amount) || parseFloat(amount) <= 0) {
+            return res.status(400).json({
+                code: "400",
+                message: "Số tiền không hợp lệ (phải là số và lớn hơn 0)",
+                data: []
+            });
+        }
+
+        // Simulate payment URL
+        const paymentUrl = `https://paygov.vn/payment?orderId=${orderId}&amount=${amount}&serviceCode=${serviceCode}`;
+
+        return res.status(200).json({
+            code: "200",
+            message: "Yêu cầu thành công",
+            data: [{
+                error_code: "SUCCESSFUL",
+                error_message: "Khởi tạo giao dịch thành công",
+                url: paymentUrl
+            }]
+        });
+
+    } catch (error) {
+        console.error("Lỗi khi khởi tạo giao dịch thanh toán:", error);
+        return res.status(500).json({
+            code: "500",
+            message: "Lỗi hệ thống",
+            data: []
+        });
+    }
+}
+
+function traCuuLichSuGiaoDich(req, res) {
+    try {
+        // Validate headers
+        const headers = req.headers;
+        const requiredHeaders = ['systemid', 'requesttime', 'authorization'];
+        for (const header of requiredHeaders) {
+            if (!headers[header]) {
+                return res.status(401).json({
+                    code: "401",
+                    message: `Thiếu header bắt buộc: ${header}`,
+                    data: []
+                });
+            }
+        }
+
+        // Validate body
+        const {
+            partnerCode,
+            accessKey,
+            transactionCode,
+            limit = "10",
+            offset = "0",
+            checksum
+        } = req.body;
+
+        const requiredFields = ['partnerCode', 'accessKey', 'checksum'];
+        for (const field of requiredFields) {
+            if (!req.body[field]) {
+                return res.status(400).json({
+                    code: "400",
+                    message: `Thiếu trường bắt buộc: ${field}`,
+                    data: []
+                });
+            }
+        }
+
+        // Mock transaction data
+        const mockTransactions = [
+            {
+                amount: "100000",
+                partnerCode: partnerCode,
+                orderId: `ORDER_${Date.now()}_1`,
+                transactionNo: "TXN001",
+                errorCode: "00",
+                transactionCode: transactionCode || "TRX001",
+                type: "pay",
+                orderPayId: `PAY_${Date.now()}`,
+                payGate: "VNPAY",
+                orderInfo: "Thanh toan dich vu",
+                requestCode: "REQ001",
+                payDate: new Date().toISOString()
+            },
+            {
+                amount: "200000",
+                partnerCode: partnerCode,
+                orderId: `ORDER_${Date.now()}_2`,
+                transactionNo: "TXN002",
+                errorCode: "00",
+                transactionCode: "TRX002",
+                type: "refund",
+                orderPayId: `PAY_${Date.now()}_2`,
+                payGate: "MOCA",
+                orderInfo: "Hoan tien dich vu",
+                requestCode: "REQ002",
+                payDate: new Date(Date.now() - 86400000).toISOString() // 1 day ago
+            }
+        ];
+
+        return res.status(200).json({
+            code: "200",
+            message: "Yêu cầu thành công",
+            data: [{
+                error_code: "SUCCESSFUL",
+                error_message: "Tra cứu lịch sử giao dịch thành công",
+                total: mockTransactions.length.toString(),
+                items: mockTransactions
+            }]
+        });
+
+    } catch (error) {
+        console.error("Lỗi khi tra cứu lịch sử giao dịch:", error);
+        return res.status(500).json({
+            code: "500",
+            message: "Lỗi hệ thống",
+            data: []
+        });
+    }
+}
+
+function layBienLaiThanhToan(req, res) {
+    try {
+        // Validate headers
+        const headers = req.headers;
+        const requiredHeaders = ['systemid', 'requesttime', 'authorization'];
+        for (const header of requiredHeaders) {
+            if (!headers[header]) {
+                return res.status(401).json({
+                    code: "401",
+                    message: `Thiếu header bắt buộc: ${header}`,
+                    data: []
+                });
+            }
+        }
+
+        // Validate body
+        const {
+            partnerCode,
+            accessKey,
+            payerId,
+            payerName,
+            payerAddress,
+            payerDistrict,
+            payerProvince,
+            docCode,
+            decisionDate,
+            procedureName,
+            paids,
+            otherInfo,
+            checksum
+        } = req.body;
+
+        const requiredFields = [
+            'partnerCode', 'accessKey', 'payerId', 'payerName', 
+            'docCode', 'procedureName', 'checksum'
+        ];
+
+        for (const field of requiredFields) {
+            if (!req.body[field]) {
+                return res.status(400).json({
+                    code: "400",
+                    message: `Thiếu trường bắt buộc: ${field}`,
+                    data: []
+                });
+            }
+        }
+
+        // Validate decisionDate format
+        if (decisionDate && !/^\d{2}-\d{2}-\d{4}$/.test(decisionDate)) {
+            return res.status(400).json({
+                code: "400",
+                message: "Định dạng ngày quyết định không hợp lệ (dd-MM-yyyy)",
+                data: []
+            });
+        }
+
+        // Mock receipt URL
+        const receiptUrl = `https://paygov.vn/receipt/${docCode}?transactionCode=${paids ? JSON.parse(Buffer.from(paids, 'base64').toString()).transactionCode : 'TXN001'}`;
+
+        return res.status(200).json({
+            code: "200",
+            message: "Yêu cầu thành công",
+            data: [{
+                error_code: "SUCCESSFUL",
+                error_message: "Lấy biên lai thanh toán thành công",
+                transactionReceipt: receiptUrl
+            }]
+        });
+
+    } catch (error) {
+        console.error("Lỗi khi lấy biên lai thanh toán:", error);
+        return res.status(500).json({
+            code: "500",
+            message: "Lỗi hệ thống",
+            data: []
+        });
+    }
+}
+
+
+
 module.exports = {
     test,
     quanlk,
@@ -1547,6 +1797,8 @@ module.exports = {
     taifilechungchihanhnghetheomaybacsy,
     chuyenhosotuphanmemmotcuasangphanmemqlvbtndh,
     guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua,
-    layGiaTriTechnicalIdController
-
+    layGiaTriTechnicalIdController,
+    khoiTaoGiaoDichThanhToan,
+    traCuuLichSuGiaoDich,
+    layBienLaiThanhToan,
 };
