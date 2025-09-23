@@ -1,4 +1,6 @@
 const connectDBMySql = require("../config/mySqlDB");
+const { v4: uuidv4 } = require("uuid");
+const jwt = require("jsonwebtoken");
 const db = connectDBMySql(); 
 
 function dmDuongBo() {
@@ -706,6 +708,34 @@ function dongboketquagiaiquyetlencongdichvucongquocgia(session, maDV, service, d
         });
     });
 }
+function getToken(username, password, grant_type) {
+
+    const DEFAULT_ACCESS_EXPIRES_IN = 3600; // seconds (1 hour)
+    const DEFAULT_REFRESH_EXPIRES_IN = 60 * 60 * 24 * 30;
+    const JWT_SECRET = process.env.JWT_SECRET
+    const scope = 'read write';
+    const jti = uuidv4();
+    const expiresIn = DEFAULT_ACCESS_EXPIRES_IN; // giây
+
+    const payload = {
+        sub: username,       // subject - username
+        scope,               // phạm vi quyền
+        jti,
+    }
+    const accessToken = jwt.sign(payload, JWT_SECRET, {
+        algorithm: 'HS256',
+        expiresIn, // giây
+    });
+    const refreshToken = uuidv4();
+    return {
+        access_token: accessToken,
+        token_type: 'Bearer',
+        refresh_token: refreshToken,
+        expires_in: expiresIn,
+        scope,
+        jti,
+    };
+}
 module.exports = {
     dmDuongBo,
     layDuLieuTTHC,
@@ -757,5 +787,6 @@ module.exports = {
     traCuuThongTinHoSoTrenCongDichVuCongQuocGia,
     dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia,
     dongbohosolencongdichvucongquocgia,
-    dongboketquagiaiquyetlencongdichvucongquocgia
+    dongboketquagiaiquyetlencongdichvucongquocgia,
+    getToken
 };

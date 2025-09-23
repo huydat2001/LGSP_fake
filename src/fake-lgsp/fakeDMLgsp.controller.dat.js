@@ -634,6 +634,16 @@ async function dongboketquagiaiquyetlencongdichvucongquocgia(req, res) {
         
     }
 }
+async function getToken(req, res) {
+    try {
+        const { username, password, grant_type } = req.body;
+        const result = await fakeDMLgspService.getToken(username, password, grant_type);
+        return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }    
+
+}
 module.exports = {
     dmDuongBo,
     layDuLieuTTHC,
@@ -685,5 +695,6 @@ module.exports = {
     traCuuThongTinHoSoTrenCongDichVuCongQuocGia,
     dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia,
     dongbohosolencongdichvucongquocgia,
-    dongboketquagiaiquyetlencongdichvucongquocgia
+    dongboketquagiaiquyetlencongdichvucongquocgia,
+    getToken
 };

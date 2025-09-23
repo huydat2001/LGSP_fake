@@ -58,6 +58,7 @@ fakeDMLgspRoute.post("/hosonghiepvu/tracuuthongtinhosotrencongdichvucongquocgia"
 fakeDMLgspRoute.post("/hosonghiepvu/dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia", fakeDMLgspCtl.dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia);
 fakeDMLgspRoute.post("/hosonghiepvu/dongbohosolencongdichvucongquocgia", fakeDMLgspCtl.dongbohosolencongdichvucongquocgia);
 fakeDMLgspRoute.post("/hosonghiepvu/dongboketquagiaiquyetlencongdichvucongquocgia", fakeDMLgspCtl.dongboketquagiaiquyetlencongdichvucongquocgia);
+fakeDMLgspRoute.post("/token", fakeDMLgspCtl.getToken);
 
 
 //
