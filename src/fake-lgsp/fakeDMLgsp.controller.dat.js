@@ -449,17 +449,44 @@ async function getLinkedDocumentDetails(req, res) {
     }
 
 }
+function validateData(data, requiredKeys) {
+    const missingKeys = [];
+    for (let key of requiredKeys) {
+        if (!(key in data)) {
+            missingKeys.push(key);
+        }
+    }
+    if (missingKeys.length > 0) {
+        return {
+            valid: false,
+            message: `Vui lòng thêm các trường: ${missingKeys.join(', ')}`
+        };
+    }
+    return { valid: true };
+}
 async function syncProcessedRecordsToNationalPortal(req, res) {
     try {
-        const {Session, maDV, service, data} = req.body;
-        const result = await fakeDMLgspService.syncProcessedRecordsToNationalPortal(docid);
+        const {session, maDV, service, data} = req.body;
+        const requiredKeys = [
+            'Thang', 'Nam', 'SoNhanTrongKy', 'SoTonKyTruoc', 'TongSoXuLy',
+            'TongDaXuLy', 'TongXuLyDungHan', 'PhanTramXuLyDungHan', 'TongXuLyTreHan',
+            'PhanTramXuLyTreHan', 'TongChuaXuLy', 'TongChuaXuLyTrongHan', 'PhanTramChuaXuLyTrongHan',
+            'TongChuaXuLyTreHan', 'PhanTramChuaXuLyTreHan', 'GhiChu', 'Madonvi', 'TenDonVi', 'LoaiThongKe'
+        ];
+         const validation = validateData(data, requiredKeys);
+        if (!validation.valid) {
+            // Trả về response JSON thay vì throw error
+            return res.status(400).json({ status: "error", message: validation.message });
+        }
+        const result = await fakeDMLgspService.syncProcessedRecordsToNationalPortal(session, maDV, service, data);
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
         
     }
 }
-async function getEgovSentDocumentStats(req, res) {
+
+async function getLinkedEdocumentStats(req, res) {
     try {
         const { dateTime } = req.body;
         let startDate, endDate;
@@ -468,14 +495,14 @@ async function getEgovSentDocumentStats(req, res) {
         } else {
             startDate = endDate = dateTime;
         }
-        const results = await fakeDMLgspService.getEgovSentDocumentStats(startDate, endDate);
+        const results = await fakeDMLgspService.getLinkedEdocumentStats(startDate, endDate);
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: results })
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
 
     }
 }
-async function getLinkedDocumentStatusStats(req, res) {
+async function getEdocumentStatusStatsFromLGSP(req, res) {
     try {
         const { dateTime } = req.body;
         let startDate, endDate;
@@ -484,11 +511,127 @@ async function getLinkedDocumentStatusStats(req, res) {
         } else {
             startDate = endDate = dateTime;
         }
-        const results = await fakeDMLgspService.getLinkedDocumentStatusStats(startDate, endDate);
+        const results = await fakeDMLgspService.getEdocumentStatusStatsFromLGSP(startDate, endDate);
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: results })
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
 
+    }
+    
+}
+async function getCaseInfoFromOneStopSystem(req, res) {
+    try {
+        const {madonvi, mahoso} = req.body;
+
+        if (!madonvi || !mahoso) {
+            // Trả về response JSON thay vì throw error
+            return res.status(400).json({ status: "error", message: "Vui lòng nhập mã đơn vị và mã hồ sơ"});
+        }
+        const result = await fakeDMLgspService.getCaseInfoFromOneStopSystem(madonvi, mahoso);
+        return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+        
+    }
+}
+async function traCuuThongTinHoSoTrenCongDichVuCongQuocGia(req, res) {
+    try {
+        const {madonvi, mahoso} = req.body;
+
+        if (!madonvi || !mahoso) {
+            // Trả về response JSON thay vì throw error
+            return res.status(400).json({ status: "error", message: "Vui lòng nhập mã đơn vị và mã hồ sơ"});
+        }
+        const result = await fakeDMLgspService.traCuuThongTinHoSoTrenCongDichVuCongQuocGia(madonvi, mahoso);
+        return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+        
+    }
+}
+async function dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia(req, res) {
+    try {
+        const {session, maDV, service, data} = req.body;
+        const requiredKeys = [
+            "NgayTongHop",
+            "TongSoNguoiDanhGia",
+            "PhanTramDanhGiaRatHaiLong",
+            "PhanTramDanhGiaHaiLong",
+            "PhanTramDanhGiaChuaHaiLong",
+            "NoiDung",
+            "PhanTramDanhGiaDichVuRatHaiLong",
+            "PhanTramDanhGiaDichVuHaiLong",
+            "PhanTramDanhGiaDichVuChuaHaiLong",
+            "Madonvi",
+            "TenDonVi"
+        ];
+         const validation = validateData(data, requiredKeys);
+        if (!validation.valid) {
+            // Trả về response JSON thay vì throw error
+            return res.status(400).json({ status: "error", message: validation.message });
+        }
+        const result = await fakeDMLgspService.dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia(session, maDV, service, data);
+        return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+        
+    }
+}
+async function dongbohosolencongdichvucongquocgia(req, res) {
+    try {
+        const {session, maDV, service, data} = req.body;
+        const requiredKeys = [
+            "MaHoSo",
+            "MaTTHC",
+            "TenTTHC",
+            "MaLinhVuc",
+            "TenLinhVuc",
+            "LoaiDoiTuong",
+            "MaDoiTuong",
+            "ThongTinKhac",
+            "Email",
+            "Fax",
+            "SoDienThoai"
+        ];
+         const validation = validateData(data, requiredKeys);
+        if (!validation.valid) {
+            // Trả về response JSON thay vì throw error
+            return res.status(400).json({ status: "error", message: validation.message });
+        }
+        const result = await fakeDMLgspService.dongbohosolencongdichvucongquocgia(session, maDV, service, data);
+        return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+        
+    }
+}
+async function dongboketquagiaiquyetlencongdichvucongquocgia(req, res) {
+    try {
+        const {session, maDV, service, data} = req.body;
+        const requiredKeys = [
+            "MaHoSo",
+            "MaTTHC",
+            "TenTTHC",
+            "MaLinhVuc",
+            "TenLinhVuc",
+            "LoaiDoiTuong",
+            "MaDoiTuong",
+            "ThongTinKhac",
+            "Email",
+            "Fax",
+            "SoDienThoai"
+        ];
+
+         const validation = validateData(data, requiredKeys);
+        if (!validation.valid) {
+            // Trả về response JSON thay vì throw error
+            return res.status(400).json({ status: "error", message: validation.message });
+        }
+        const result = await fakeDMLgspService.dongboketquagiaiquyetlencongdichvucongquocgia(session, maDV, service, data);
+        return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+        
     }
 }
 module.exports = {
@@ -536,6 +679,11 @@ module.exports = {
     getLaborTransactionSessionsAtTTDVVL,
     getLinkedDocumentDetails,
     syncProcessedRecordsToNationalPortal,
-    getEgovSentDocumentStats,
-    getLinkedDocumentStatusStats
+    getLinkedEdocumentStats,
+    getEdocumentStatusStatsFromLGSP,
+    getCaseInfoFromOneStopSystem,
+    traCuuThongTinHoSoTrenCongDichVuCongQuocGia,
+    dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia,
+    dongbohosolencongdichvucongquocgia,
+    dongboketquagiaiquyetlencongdichvucongquocgia
 };

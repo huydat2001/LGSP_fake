@@ -525,16 +525,37 @@ function getLinkedDocumentDetails(docId) {
         });
     })
 }
-function syncProcessedRecordsToNationalPortal(params) {
-    
+
+
+function syncProcessedRecordsToNationalPortal(session, maDV, service, data) {
+    return new Promise((resolve, reject) => {
+        const sqlInsert  = `
+            INSERT INTO sync_processed_records
+            (session, maDV, service, data)
+            VALUES (?, ?, ?, ?)
+        `;
+        const paramsInsert = [session, maDV, service, JSON.stringify(data)];
+
+         db.query(sqlInsert, paramsInsert, (err, result) => {
+            if (err) return reject(err);
+
+            const insertedId = result.insertId;
+
+            // Lấy lại bản ghi vừa insert
+            db.query('SELECT * FROM sync_processed_records WHERE id = ?', [insertedId], (err2, rows) => {
+                if (err2) return reject(err2);
+                resolve(rows[0]); // Trả về dữ liệu bản ghi
+            });
+        });
+    });
 }
 
-function getEgovSentDocumentStats(startDate, endDate) {
+function getLinkedEdocumentStats(startDate, endDate) {
     return new Promise((resolve, reject)=>{
         let sql = `
             SELECT 
                 id, quyetdinhbanhanh, ngaybanhanh, ngayhieuluc
-            FROM dich_vu_thong_ke_phien_giao_dich
+            FROM thong_ke_phien_vb_trangthai
         `;
         const conditions = [];
         const params = [];
@@ -552,12 +573,12 @@ function getEgovSentDocumentStats(startDate, endDate) {
         });
     })
 }
-function getLinkedDocumentStatusStats(startDate, endDate) {
+function getEdocumentStatusStatsFromLGSP(startDate, endDate) {
     return new Promise((resolve, reject)=>{
         let sql = `
             SELECT 
                 id, quyetdinhbanhanh, ngaybanhanh, ngayhieuluc
-            FROM dich_vu_thong_ke_phien_giao_dich
+            FROM thong_ke_phien_vb_dien_tu
         `;
         const conditions = [];
         const params = [];
@@ -574,6 +595,116 @@ function getLinkedDocumentStatusStats(startDate, endDate) {
             resolve(results);
         });
     })
+}
+function getCaseInfoFromOneStopSystem(madonvi, mahoso) {
+    return new Promise((resolve, reject) => {
+        const sqlInsert  = `
+            INSERT INTO lookup_case_info_onestop
+            (madonvi, mahoso)
+            VALUES (?, ?)
+        `;
+        const paramsInsert = [madonvi, mahoso];
+
+         db.query(sqlInsert, paramsInsert, (err, result) => {
+            if (err) return reject(err);
+
+            const insertedId = result.insertId;
+
+            // Lấy lại bản ghi vừa insert
+            db.query('SELECT * FROM lookup_case_info_onestop WHERE id = ?', [insertedId], (err2, rows) => {
+                if (err2) return reject(err2);
+                resolve(rows[0]); // Trả về dữ liệu bản ghi
+            });
+        });
+    });
+}
+function traCuuThongTinHoSoTrenCongDichVuCongQuocGia(madonvi, mahoso) {
+    return new Promise((resolve, reject) => {
+        const sqlInsert  = `
+            INSERT INTO lookup_case_info_dichvucong
+            (madonvi, mahoso)
+            VALUES (?, ?)
+        `;
+        const paramsInsert = [madonvi, mahoso];
+
+         db.query(sqlInsert, paramsInsert, (err, result) => {
+            if (err) return reject(err);
+
+            const insertedId = result.insertId;
+
+            // Lấy lại bản ghi vừa insert
+            db.query('SELECT * FROM lookup_case_info_dichvucong WHERE id = ?', [insertedId], (err2, rows) => {
+                if (err2) return reject(err2);
+                resolve(rows[0]); // Trả về dữ liệu bản ghi
+            });
+        });
+    });
+}
+function dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia(session, maDV, service, data) {
+     return new Promise((resolve, reject) => {
+        const sqlInsert  = `
+            INSERT INTO dong_bo_tham_do_yk
+            (session, maDV, service, data)
+            VALUES (?, ?, ?, ?)
+        `;
+        const paramsInsert = [session, maDV, service, JSON.stringify(data)];
+
+         db.query(sqlInsert, paramsInsert, (err, result) => {
+            if (err) return reject(err);
+
+            const insertedId = result.insertId;
+
+            // Lấy lại bản ghi vừa insert
+            db.query('SELECT * FROM dong_bo_tham_do_yk WHERE id = ?', [insertedId], (err2, rows) => {
+                if (err2) return reject(err2);
+                resolve(rows[0]); // Trả về dữ liệu bản ghi
+            });
+        });
+    });
+}
+function dongbohosolencongdichvucongquocgia(session, maDV, service, data) {
+     return new Promise((resolve, reject) => {
+        const sqlInsert  = `
+            INSERT INTO dong_bo_dvc
+            (session, madonvi, service, data)
+            VALUES (?, ?, ?, ?)
+        `;
+        const paramsInsert = [session, maDV, service, JSON.stringify(data)];
+
+         db.query(sqlInsert, paramsInsert, (err, result) => {
+            if (err) return reject(err);
+
+            const insertedId = result.insertId;
+
+            // Lấy lại bản ghi vừa insert
+            db.query('SELECT * FROM dong_bo_dvc WHERE id = ?', [insertedId], (err2, rows) => {
+                if (err2) return reject(err2);
+                resolve(rows[0]); // Trả về dữ liệu bản ghi
+            });
+        });
+    });
+}
+function dongboketquagiaiquyetlencongdichvucongquocgia(session, maDV, service, data) {
+     return new Promise((resolve, reject) => {
+        const sqlInsert  = `
+            INSERT INTO dong_bo_kq
+            (session, madonvi, service, data)
+            VALUES (?, ?, ?, ?)
+        `;
+        const paramsInsert = [session, maDV, service, JSON.stringify(data)];
+
+         db.query(sqlInsert, paramsInsert, (err, result) => {
+            if (err) return reject(err);
+
+            const insertedId = result.insertId;
+
+            // Lấy lại bản ghi vừa insert
+            db.query('SELECT * FROM dong_bo_kq WHERE id = ?', [insertedId], (err2, rows) => {
+                if (err2) return reject(err2);
+                resolve(rows[0]); // Trả về dữ liệu bản ghi
+            });
+        });
+    });
 }
 module.exports = {
     dmDuongBo,
@@ -620,6 +751,11 @@ module.exports = {
     getLaborTransactionSessionsAtTTDVVL,
     getLinkedDocumentDetails,
     syncProcessedRecordsToNationalPortal,
-    getEgovSentDocumentStats,
-    getLinkedDocumentStatusStats
+    getLinkedEdocumentStats,
+    getEdocumentStatusStatsFromLGSP,
+    getCaseInfoFromOneStopSystem,
+    traCuuThongTinHoSoTrenCongDichVuCongQuocGia,
+    dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia,
+    dongbohosolencongdichvucongquocgia,
+    dongboketquagiaiquyetlencongdichvucongquocgia
 };
