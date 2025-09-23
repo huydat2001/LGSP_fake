@@ -41,11 +41,9 @@ fakeLgspRoute.post('/hosonghiepvu/capnhattiendoxulyhosomotcuadientulencongdichvu
 // Sửa tên function ở đây để khớp với controller
 fakeLgspRoute.post('/hosonghiepvu/laygiatritechnicalidcua1taikhoancongdandoanhnghiepquamstcmndcchochieutucongdichvucongquocgia', fakeLgspCtl.layGiaTriTechnicalIdController);
 // fakeLgspRoute.post('/thanhtoandientu/khoitaogiaodichthanhtoanvoinentangthanhtoancuacongdichvucongquocgia', fakeLgspCtl.khoitaogiaodichthanhtoanvoinentangthanhtoancuacongdichvucongquocgia);
-fakeLgspRoute.post('/thanhtoandientu/khoitaogiaodichthanhtoanvoinentangthanhtoancuacongdichvucongquocgia', fakeLgspCtl.khoiTaoGiaoDichThanhToan);
-// fakeLgspRoute.post('/thanhtoandientu/tracuulichsugiaodichtrennentangthanhtoancuacongdichvucongquocgia', fakeLgspCtl.tracuulichsugiaodichtrennentangthanhtoancuacongdichvucongquocgia);//
-fakeLgspRoute.post('/thanhtoandientu/tracuulichsugiaodichtrennentangthanhtoancuacongdichvucongquocgia', fakeLgspCtl.traCuuLichSuGiaoDich);
-// fakeLgspRoute.post('/thanhtoandientu/laybienlaithanhtoantunentangthanhtoancuacongdichvucongquocgia', fakeLgspCtl.laybienlaithanhtoantunentangthanhtoancuacongdichvucongquocgia);
-fakeLgspRoute.post('/thanhtoandientu/laybienlaithanhtoantunentangthanhtoancuacongdichvucongquocgia', fakeLgspCtl.layBienLaiThanhToan);
+fakeLgspRoute.post('/thanhtoandientu/khoitaogiaodichthanhtoanvoinentangthanhtoancuacongdichvucongquocgia', fakeLgspCtl.khoiTaoGiaoDichThanhToan);// fakeLgspRoute.post('/thanhtoandientu/tracuulichsugiaodichtrennentangthanhtoancuacongdichvucongquocgia', fakeLgspCtl.tracuulichsugiaodichtrennentangthanhtoancuacongdichvucongquocgia);//
+fakeLgspRoute.post('/thanhtoandientu/tracuulichsugiaodichtrennentangthanhtoancuacongdichvucongquocgia', fakeLgspCtl.traCuuLichSuGiaoDich);// fakeLgspRoute.post('/thanhtoandientu/laybienlaithanhtoantunentangthanhtoancuacongdichvucongquocgia', fakeLgspCtl.laybienlaithanhtoantunentangthanhtoancuacongdichvucongquocgia);
+fakeLgspRoute.post('/thanhtoandientu/laybienlaithanhtoantunentangthanhtoancuacongdichvucongquocgia', fakeLgspCtl.layBienLaiThanhToan); 
 fakeLgspRoute.post('/baocaoquocgia/dichvuguidulieubaocao', fakeLgspCtl.dichvuguidulieubaocao);
 fakeLgspRoute.post('/baocaoquocgia/dichvudinhchinhdulieubaocao', fakeLgspCtl.dichvudinhchinhdulieubaocao);
 fakeLgspRoute.post('/baocaoquocgia/xoadulieubaocao', fakeLgspCtl.xoadulieubaocao);

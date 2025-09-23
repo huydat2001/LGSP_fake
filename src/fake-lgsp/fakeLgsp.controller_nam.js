@@ -1,5 +1,6 @@
 const { faker, de } = require('@faker-js/faker');
 const technicalIdService = require("./fakeLgsp.service_nam");
+const paymentService = require("./fakeLgsp.service_nam"); 
 
 faker.locale = 'vi';
 function test(req, res) {
@@ -1487,13 +1488,21 @@ async function layGiaTriTechnicalIdController(req, res) {
   }
 }
 
-function khoiTaoGiaoDichThanhToan(req, res) {
+
+
+// ==================== API 79 - KHỞI TẠO GIAO DỊCH ====================
+async function khoiTaoGiaoDichThanhToan(req, res) {
+    console.log("🚀 API 79 - Khởi tạo giao dịch thanh toán");
+    console.log("📨 Headers:", req.headers);
+    console.log("📦 Body:", req.body);
+
     try {
         // Validate headers
         const headers = req.headers;
         const requiredHeaders = ['systemid', 'requesttime', 'authorization'];
         for (const header of requiredHeaders) {
             if (!headers[header]) {
+                console.error("❌ Thiếu header:", header);
                 return res.status(401).json({
                     code: "401",
                     message: `Thiếu header bắt buộc: ${header}`,
@@ -1503,21 +1512,6 @@ function khoiTaoGiaoDichThanhToan(req, res) {
         }
 
         // Validate body
-        const {
-            partnerCode,
-            accessKey,
-            returnUrl,
-            orderId,
-            accountPay,
-            beneficiaryCode,
-            amount,
-            orderInfo,
-            requestCode,
-            ipAddress,
-            serviceCode,
-            checksum
-        } = req.body;
-
         const requiredFields = [
             'partnerCode', 'accessKey', 'returnUrl', 'orderId', 
             'accountPay', 'amount', 'orderInfo', 'requestCode', 
@@ -1526,6 +1520,7 @@ function khoiTaoGiaoDichThanhToan(req, res) {
 
         for (const field of requiredFields) {
             if (!req.body[field]) {
+                console.error("❌ Thiếu field:", field);
                 return res.status(400).json({
                     code: "400",
                     message: `Thiếu trường bắt buộc: ${field}`,
@@ -1535,7 +1530,8 @@ function khoiTaoGiaoDichThanhToan(req, res) {
         }
 
         // Validate amount
-        if (isNaN(amount) || parseFloat(amount) <= 0) {
+        if (isNaN(req.body.amount) || parseFloat(req.body.amount) <= 0) {
+            console.error("❌ Số tiền không hợp lệ:", req.body.amount);
             return res.status(400).json({
                 code: "400",
                 message: "Số tiền không hợp lệ (phải là số và lớn hơn 0)",
@@ -1543,8 +1539,12 @@ function khoiTaoGiaoDichThanhToan(req, res) {
             });
         }
 
-        // Simulate payment URL
-        const paymentUrl = `https://paygov.vn/payment?orderId=${orderId}&amount=${amount}&serviceCode=${serviceCode}`;
+        console.log("✅ Validation passed, calling service...");
+
+        // Gọi service để lưu vào database
+        const result = await paymentService.khoiTaoGiaoDichThanhToanService(req.body);
+        
+        console.log("✅ Service returned:", result);
 
         return res.status(200).json({
             code: "200",
@@ -1552,27 +1552,56 @@ function khoiTaoGiaoDichThanhToan(req, res) {
             data: [{
                 error_code: "SUCCESSFUL",
                 error_message: "Khởi tạo giao dịch thành công",
-                url: paymentUrl
+                url: result.paymentUrl,
+                transaction_code: result.transactionCode
             }]
         });
 
     } catch (error) {
-        console.error("Lỗi khi khởi tạo giao dịch thanh toán:", error);
+        console.error("💥 Lỗi controller API 79:", error);
+        
+        // Xử lý các lỗi đặc biệt
+        if (error.code === "ORDER_EXITS") {
+            return res.status(400).json({
+                code: "400",
+                message: error.message,
+                data: [{
+                    error_code: "ORDER_EXITS",
+                    error_message: error.message
+                }]
+            });
+        }
+        
+        if (error.code === "PARAM_ERROR") {
+            return res.status(400).json({
+                code: "400",
+                message: error.message,
+                data: []
+            });
+        }
+
+        // Lỗi database khác
         return res.status(500).json({
             code: "500",
-            message: "Lỗi hệ thống",
+            message: "Lỗi hệ thống: " + (error.message || "Unknown error"),
             data: []
         });
     }
 }
 
-function traCuuLichSuGiaoDich(req, res) {
+// ==================== API 80 - TRA CỨU LỊCH SỬ ====================
+async function traCuuLichSuGiaoDich(req, res) {
+    console.log("🔍 API 80 - Tra cứu lịch sử giao dịch");
+    console.log("📨 Headers:", req.headers);
+    console.log("📦 Body:", req.body);
+
     try {
         // Validate headers
         const headers = req.headers;
         const requiredHeaders = ['systemid', 'requesttime', 'authorization'];
         for (const header of requiredHeaders) {
             if (!headers[header]) {
+                console.error("❌ Thiếu header:", header);
                 return res.status(401).json({
                     code: "401",
                     message: `Thiếu header bắt buộc: ${header}`,
@@ -1582,57 +1611,28 @@ function traCuuLichSuGiaoDich(req, res) {
         }
 
         // Validate body
-        const {
-            partnerCode,
-            accessKey,
-            transactionCode,
-            limit = "10",
-            offset = "0",
-            checksum
-        } = req.body;
-
-        const requiredFields = ['partnerCode', 'accessKey', 'checksum'];
-        for (const field of requiredFields) {
-            if (!req.body[field]) {
-                return res.status(400).json({
-                    code: "400",
-                    message: `Thiếu trường bắt buộc: ${field}`,
-                    data: []
-                });
-            }
+        if (!req.body.partnerCode) {
+            return res.status(400).json({
+                code: "400",
+                message: "Thiếu trường bắt buộc: partnerCode",
+                data: []
+            });
         }
 
-        // Mock transaction data
-        const mockTransactions = [
-            {
-                amount: "100000",
-                partnerCode: partnerCode,
-                orderId: `ORDER_${Date.now()}_1`,
-                transactionNo: "TXN001",
-                errorCode: "00",
-                transactionCode: transactionCode || "TRX001",
-                type: "pay",
-                orderPayId: `PAY_${Date.now()}`,
-                payGate: "VNPAY",
-                orderInfo: "Thanh toan dich vu",
-                requestCode: "REQ001",
-                payDate: new Date().toISOString()
-            },
-            {
-                amount: "200000",
-                partnerCode: partnerCode,
-                orderId: `ORDER_${Date.now()}_2`,
-                transactionNo: "TXN002",
-                errorCode: "00",
-                transactionCode: "TRX002",
-                type: "refund",
-                orderPayId: `PAY_${Date.now()}_2`,
-                payGate: "MOCA",
-                orderInfo: "Hoan tien dich vu",
-                requestCode: "REQ002",
-                payDate: new Date(Date.now() - 86400000).toISOString() // 1 day ago
-            }
-        ];
+        if (!req.body.checksum) {
+            return res.status(400).json({
+                code: "400",
+                message: "Thiếu trường bắt buộc: checksum",
+                data: []
+            });
+        }
+
+        console.log("✅ Validation passed, calling service...");
+
+        // Gọi service để query database
+        const result = await paymentService.traCuuLichSuGiaoDichService(req.body);
+        
+        console.log("✅ Service returned, found:", result.transactions.length, "transactions");
 
         return res.status(200).json({
             code: "200",
@@ -1640,28 +1640,43 @@ function traCuuLichSuGiaoDich(req, res) {
             data: [{
                 error_code: "SUCCESSFUL",
                 error_message: "Tra cứu lịch sử giao dịch thành công",
-                total: mockTransactions.length.toString(),
-                items: mockTransactions
+                total: result.total,
+                items: result.transactions
             }]
         });
 
     } catch (error) {
-        console.error("Lỗi khi tra cứu lịch sử giao dịch:", error);
+        console.error("💥 Lỗi controller API 80:", error);
+        
+        if (error.code === "PARAM_ERROR") {
+            return res.status(400).json({
+                code: "400",
+                message: error.message,
+                data: []
+            });
+        }
+
         return res.status(500).json({
             code: "500",
-            message: "Lỗi hệ thống",
+            message: "Lỗi hệ thống: " + (error.message || "Unknown error"),
             data: []
         });
     }
 }
 
-function layBienLaiThanhToan(req, res) {
+// ==================== API 81 - LẤY BIÊN LAI ====================
+async function layBienLaiThanhToan(req, res) {
+    console.log("🧾 API 81 - Lấy biên lai thanh toán");
+    console.log("📨 Headers:", req.headers);
+    console.log("📦 Body:", req.body);
+
     try {
         // Validate headers
         const headers = req.headers;
         const requiredHeaders = ['systemid', 'requesttime', 'authorization'];
         for (const header of requiredHeaders) {
             if (!headers[header]) {
+                console.error("❌ Thiếu header:", header);
                 return res.status(401).json({
                     code: "401",
                     message: `Thiếu header bắt buộc: ${header}`,
@@ -1671,22 +1686,6 @@ function layBienLaiThanhToan(req, res) {
         }
 
         // Validate body
-        const {
-            partnerCode,
-            accessKey,
-            payerId,
-            payerName,
-            payerAddress,
-            payerDistrict,
-            payerProvince,
-            docCode,
-            decisionDate,
-            procedureName,
-            paids,
-            otherInfo,
-            checksum
-        } = req.body;
-
         const requiredFields = [
             'partnerCode', 'accessKey', 'payerId', 'payerName', 
             'docCode', 'procedureName', 'checksum'
@@ -1694,6 +1693,7 @@ function layBienLaiThanhToan(req, res) {
 
         for (const field of requiredFields) {
             if (!req.body[field]) {
+                console.error("❌ Thiếu field:", field);
                 return res.status(400).json({
                     code: "400",
                     message: `Thiếu trường bắt buộc: ${field}`,
@@ -1703,7 +1703,7 @@ function layBienLaiThanhToan(req, res) {
         }
 
         // Validate decisionDate format
-        if (decisionDate && !/^\d{2}-\d{2}-\d{4}$/.test(decisionDate)) {
+        if (req.body.decisionDate && !/^\d{2}-\d{2}-\d{4}$/.test(req.body.decisionDate)) {
             return res.status(400).json({
                 code: "400",
                 message: "Định dạng ngày quyết định không hợp lệ (dd-MM-yyyy)",
@@ -1711,8 +1711,12 @@ function layBienLaiThanhToan(req, res) {
             });
         }
 
-        // Mock receipt URL
-        const receiptUrl = `https://paygov.vn/receipt/${docCode}?transactionCode=${paids ? JSON.parse(Buffer.from(paids, 'base64').toString()).transactionCode : 'TXN001'}`;
+        console.log("✅ Validation passed, calling service...");
+
+        // Gọi service để lưu biên lai
+        const result = await paymentService.luuBienLaiThanhToanService(req.body);
+        
+        console.log("✅ Service returned:", result);
 
         return res.status(200).json({
             code: "200",
@@ -1720,16 +1724,43 @@ function layBienLaiThanhToan(req, res) {
             data: [{
                 error_code: "SUCCESSFUL",
                 error_message: "Lấy biên lai thanh toán thành công",
-                transactionReceipt: receiptUrl
+                transactionReceipt: result.receiptUrl
             }]
         });
 
     } catch (error) {
-        console.error("Lỗi khi lấy biên lai thanh toán:", error);
+        console.error("💥 Lỗi controller API 81:", error);
+        
+        if (error.code === "PARAM_ERROR") {
+            return res.status(400).json({
+                code: "400",
+                message: error.message,
+                data: []
+            });
+        }
+
         return res.status(500).json({
             code: "500",
-            message: "Lỗi hệ thống",
+            message: "Lỗi hệ thống: " + (error.message || "Unknown error"),
             data: []
+        });
+    }
+}
+
+// ==================== HÀM TEST KẾT NỐI ====================
+async function testKetNoiDatabase(req, res) {
+    try {
+        const result = await paymentService.testKetNoiDatabase();
+        res.json({ 
+            success: true, 
+            message: "Kết nối database thành công",
+            data: result 
+        });
+    } catch (error) {
+        res.status(500).json({ 
+            success: false, 
+            message: "Lỗi kết nối database",
+            error: error.message 
         });
     }
 }
@@ -1801,4 +1832,5 @@ module.exports = {
     khoiTaoGiaoDichThanhToan,
     traCuuLichSuGiaoDich,
     layBienLaiThanhToan,
+    testKetNoiDatabase,
 };
