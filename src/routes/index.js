@@ -6,12 +6,14 @@ const routerCmt = require("../comments/comment.route.js");
 const routeUser = require("../users/user.route.js");
 const routerFakeLgsp = require("../fake-lgsp/fakeLgsp.route.js");
 const routerDMFakeLgsp = require("../fake-lgsp/fakeDMLgsp.route.js");
+const routerQuan = require("../fake-lgsp/Quan.route.js"); // Thêm import
 const authMiddleware = require("../middlewares/auth.middleware.js");
 const basicAuth = require("../middlewares/authBasic.middeware.js");
 const router = express.Router();
 
 router.use("/auth", routerAuth);
 router.use('/fake-lgsp', basicAuth, routerFakeLgsp);
+router.use('/fake-quan', basicAuth, routerQuan); // Thêm route mới
 router.use('/fake-dm-lgsp', basicAuth, routerDMFakeLgsp);
 
 const routes = {
