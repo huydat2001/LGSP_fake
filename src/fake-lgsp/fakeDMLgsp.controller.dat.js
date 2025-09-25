@@ -380,7 +380,11 @@ async function getLaborerCounselingStatistics(req, res) {
         return res.status(200).json({status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: results})
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
-
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
     }
 
 }
@@ -397,7 +401,11 @@ async function getUnemploymentInsuranceLaborersStats(req, res) {
         return res.status(200).json({status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: results})
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
-
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
     }
 }
 async function getUnemploymentInsuranceLaborersWithJobReferral(req, res) {
@@ -413,7 +421,11 @@ async function getUnemploymentInsuranceLaborersWithJobReferral(req, res) {
         return res.status(200).json({status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: results})
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
-
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
     }
 }
 async function getLaborTransactionSessionsAtTTDVVL(req, res) {
@@ -429,7 +441,11 @@ async function getLaborTransactionSessionsAtTTDVVL(req, res) {
         return res.status(200).json({status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: results})
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
-
+         return res.status(500).json({
+             status: "error",
+             message: "Có lỗi xảy ra khi truy vấn",
+             code: res.statusCode
+         });
     }
 }
 async function getLinkedDocumentDetails(req, res) {
@@ -446,10 +462,22 @@ async function getLinkedDocumentDetails(req, res) {
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
     }
 
 }
 function validateData(data, requiredKeys) {
+    if (!data || typeof data !== 'object') {
+        return {
+            valid: false,
+            message: "Thiếu object dữ liệu 'data' trong request body"
+        };
+    }
+
     const missingKeys = [];
     for (let key of requiredKeys) {
         if (!(key in data)) {
@@ -464,6 +492,7 @@ function validateData(data, requiredKeys) {
     }
     return { valid: true };
 }
+
 async function syncProcessedRecordsToNationalPortal(req, res) {
     try {
         const {session, maDV, service, data} = req.body;
@@ -474,15 +503,20 @@ async function syncProcessedRecordsToNationalPortal(req, res) {
             'TongChuaXuLyTreHan', 'PhanTramChuaXuLyTreHan', 'GhiChu', 'Madonvi', 'TenDonVi', 'LoaiThongKe'
         ];
          const validation = validateData(data, requiredKeys);
+        if (!session || !maDV || !service) return res.status(400).json({ status: "error", message: "Thiếu các trường session, maDV, service", code: res.statusCode });
         if (!validation.valid) {
             // Trả về response JSON thay vì throw error
-            return res.status(400).json({ status: "error", message: validation.message });
+            return res.status(400).json({ status: "error", message: validation.message, code: res.statusCode });
         }
         const result = await fakeDMLgspService.syncProcessedRecordsToNationalPortal(session, maDV, service, data);
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
-        
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
     }
 }
 
@@ -499,6 +533,11 @@ async function getLinkedEdocumentStats(req, res) {
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: results })
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
 
     }
 }
@@ -515,6 +554,11 @@ async function getEdocumentStatusStatsFromLGSP(req, res) {
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: results })
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
 
     }
     
@@ -522,7 +566,7 @@ async function getEdocumentStatusStatsFromLGSP(req, res) {
 async function getCaseInfoFromOneStopSystem(req, res) {
     try {
         const {madonvi, mahoso} = req.body;
-
+        console.log(req.body)
         if (!madonvi || !mahoso) {
             // Trả về response JSON thay vì throw error
             return res.status(400).json({ status: "error", message: "Vui lòng nhập mã đơn vị và mã hồ sơ"});
@@ -531,7 +575,11 @@ async function getCaseInfoFromOneStopSystem(req, res) {
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
-        
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
     }
 }
 async function traCuuThongTinHoSoTrenCongDichVuCongQuocGia(req, res) {
@@ -546,7 +594,11 @@ async function traCuuThongTinHoSoTrenCongDichVuCongQuocGia(req, res) {
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
-        
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
     }
 }
 async function dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia(req, res) {
@@ -562,19 +614,23 @@ async function dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia(req, res
             "PhanTramDanhGiaDichVuRatHaiLong",
             "PhanTramDanhGiaDichVuHaiLong",
             "PhanTramDanhGiaDichVuChuaHaiLong",
-            "Madonvi",
             "TenDonVi"
         ];
          const validation = validateData(data, requiredKeys);
+        if (!session || !maDV || !service) return res.status(400).json({ status: "error", message: "Thiếu các trường session, maDV, service", code: res.statusCode });
         if (!validation.valid) {
             // Trả về response JSON thay vì throw error
-            return res.status(400).json({ status: "error", message: validation.message });
+            return res.status(400).json({ status: "error", message: validation.message, code: res.statusCode });
         }
         const result = await fakeDMLgspService.dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia(session, maDV, service, data);
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
-        
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
     }
 }
 async function dongbohosolencongdichvucongquocgia(req, res) {
@@ -593,6 +649,8 @@ async function dongbohosolencongdichvucongquocgia(req, res) {
             "Fax",
             "SoDienThoai"
         ];
+        if (!session || !maDV || !service) return res.status(400).json({ status: "error", message: "Thiếu các trường session, maDV, service", code: res.statusCode });
+
          const validation = validateData(data, requiredKeys);
         if (!validation.valid) {
             // Trả về response JSON thay vì throw error
@@ -602,7 +660,11 @@ async function dongbohosolencongdichvucongquocgia(req, res) {
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
-        
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
     }
 }
 async function dongboketquagiaiquyetlencongdichvucongquocgia(req, res) {
@@ -621,6 +683,7 @@ async function dongboketquagiaiquyetlencongdichvucongquocgia(req, res) {
             "Fax",
             "SoDienThoai"
         ];
+        if (!session || !maDV || !service) return res.status(400).json({ status: "error", message: "Thiếu các trường session, maDV, service", code: res.statusCode });
 
          const validation = validateData(data, requiredKeys);
         if (!validation.valid) {
@@ -631,7 +694,57 @@ async function dongboketquagiaiquyetlencongdichvucongquocgia(req, res) {
         return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
-        
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
+    }
+}
+async function getToken(req, res) {
+    try {
+        const { username, password, grant_type } = req.body;
+        const result = await fakeDMLgspService.getToken(username, password, grant_type);
+        return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
+    }    
+
+}
+async function thongkesoluongnguoilaodongthamgiabaohiem(req, res) {
+    try {
+        const { dateTime } = req.body;
+        let startDate, endDate;
+        if (dateTime && dateTime.includes('/')) {
+            [startDate, endDate] = dateTime.split('/');
+        } else {
+            startDate = endDate = dateTime;
+        }
+        const result = await fakeDMLgspService.thongkesoluongnguoilaodongthamgiabaohiem(startDate, endDate)
+        return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
+
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+        return res.status(500).json({
+            status: "error",
+            message: "Có lỗi xảy ra khi truy vấn",
+            code: res.statusCode
+        });
+    }
+    
+}
+async function laydanhmucketquathutuchanhchinh(req, res) {
+    try {
+        const {page, pagesite} = req.body;
+        const result = await fakeDMLgspService.laydanhmucketquathutuchanhchinh(page, pagesite);
+        return res.status(200).json({ status: "success", message: "lấy dữ liệu thành công từ trục mô phỏng", data: result });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
     }
 }
 module.exports = {
@@ -685,5 +798,9 @@ module.exports = {
     traCuuThongTinHoSoTrenCongDichVuCongQuocGia,
     dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia,
     dongbohosolencongdichvucongquocgia,
-    dongboketquagiaiquyetlencongdichvucongquocgia
+    dongboketquagiaiquyetlencongdichvucongquocgia,
+    getToken,
+
+    thongkesoluongnguoilaodongthamgiabaohiem,
+    laydanhmucketquathutuchanhchinh
 };

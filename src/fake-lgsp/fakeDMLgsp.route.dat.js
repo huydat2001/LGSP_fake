@@ -51,13 +51,21 @@ fakeDMLgspRoute.post("/laodongvieclam/thongkesoluongnguoilaodongthamgiabaohiemth
 fakeDMLgspRoute.post("/laodongvieclam/thongkesoluongphiengiaodichvieclamduoctochuctaittdvvl", fakeDMLgspCtl.getLaborTransactionSessionsAtTTDVVL);
 fakeDMLgspRoute.post("/vanbancongviec/laychitietmotvanbanlienthongtulgsp", fakeDMLgspCtl.getLinkedDocumentDetails);
 fakeDMLgspRoute.post("/hosonghiepvu/dongbosolieuxulyhosolencongdichvucongquocgia", fakeDMLgspCtl.syncProcessedRecordsToNationalPortal);
-fakeDMLgspRoute.post("/vanbancongviec/thongkevanbandientuguilienthongqualgsp", fakeDMLgspCtl.getLinkedEdocumentStats);
-fakeDMLgspRoute.post("/vanbancongviec/thongkevanbantrangthaiguilienthongqualgsp", fakeDMLgspCtl.getEdocumentStatusStatsFromLGSP);
+fakeDMLgspRoute.post("/vanbancongviec/thongkevanbandientuguilienthongqualgsp", fakeDMLgspCtl.getEdocumentStatusStatsFromLGSP);
+fakeDMLgspRoute.post("/vanbancongviec/thongkevanbantrangthaiguilienthongqualgsp", fakeDMLgspCtl.getLinkedEdocumentStats);
 fakeDMLgspRoute.post("/hosonghiepvu/tracuuthongtinhosotuhethongmotcua", fakeDMLgspCtl.getCaseInfoFromOneStopSystem);
 fakeDMLgspRoute.post("/hosonghiepvu/tracuuthongtinhosotrencongdichvucongquocgia", fakeDMLgspCtl.traCuuThongTinHoSoTrenCongDichVuCongQuocGia);
 fakeDMLgspRoute.post("/hosonghiepvu/dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia", fakeDMLgspCtl.dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia);
 fakeDMLgspRoute.post("/hosonghiepvu/dongbohosolencongdichvucongquocgia", fakeDMLgspCtl.dongbohosolencongdichvucongquocgia);
 fakeDMLgspRoute.post("/hosonghiepvu/dongboketquagiaiquyetlencongdichvucongquocgia", fakeDMLgspCtl.dongboketquagiaiquyetlencongdichvucongquocgia);
+fakeDMLgspRoute.post("/token", fakeDMLgspCtl.getToken);
+
+fakeDMLgspRoute.post("/laodongvieclam/thongkesoluongnguoilaodongthamgiabaohiemthatnghiepdenttdvvlchapnhantuvanhocnghe", fakeDMLgspCtl.thongkesoluongnguoilaodongthamgiabaohiem);
+
+
+
+fakeDMLgspRoute.post("/thutuchanhchinh/laydanhmucketquathutuchanhchinh", fakeDMLgspCtl.laydanhmucketquathutuchanhchinh);
+
 
 
 //
