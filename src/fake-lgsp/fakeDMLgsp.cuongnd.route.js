@@ -57,14 +57,24 @@ fakeDMLgspRoute.post("/hosonghiepvu/tracuuthongtinhosotuhethongmotcua", fakeDMLg
 fakeDMLgspRoute.post("/hosonghiepvu/tracuuthongtinhosotrencongdichvucongquocgia", fakeDMLgspCtl.traCuuThongTinHoSoTrenCongDichVuCongQuocGia);
 fakeDMLgspRoute.post("/hosonghiepvu/dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia", fakeDMLgspCtl.dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia);
 fakeDMLgspRoute.post("/hosonghiepvu/dongbohosolencongdichvucongquocgia", fakeDMLgspCtl.dongbohosolencongdichvucongquocgia);
-fakeDMLgspRoute.post("/hosonghiepvu/dongboketquagiaiquyetlencongdichvucongquocgia", fakeDMLgspCtl.dongboketquagiaiquyetlencongdichvucongquocgia);
 
 // daccuong-uit
 fakeDMLgspRoute.post("/hosomotcua/capnhatketquatrahoso", fakeDMLgspCtl.capnhatketquatrahoso);
 fakeDMLgspRoute.post("/hosomotcua/capnhattrangthaihosobosung", fakeDMLgspCtl.capnhattrangthaihosobosung);
 fakeDMLgspRoute.post("/hosomotcua/guithongbaoxulyhoso", fakeDMLgspCtl.guithongbaoxulyhoso);
 fakeDMLgspRoute.post("/hosomotcua/phanhoihososaiketqua", fakeDMLgspCtl.phanhoihososaiketqua);
+fakeDMLgspRoute.post("/hosonghiepvu/dongboketquagiaiquyetlencongdichvucongquocgia", fakeDMLgspCtl.dongboketquagiaiquyetlencongdichvucongquocgia);
+fakeDMLgspRoute.post("/thanhtoandientu/dongbothongtintaikhoanthuhuongtucongdichvucongquocgia", fakeDMLgspCtl.dongbothongtintaikhoanthuhuongtucongdichvucongquocgia);
+fakeDMLgspRoute.post("/dulieudancu/tracuuthongtincongdan", fakeDMLgspCtl.tracuuthongtincongdan);
+fakeDMLgspRoute.post("/danhmuctinh/laythontincobanvebenhviencosoytephongkhamtu", fakeDMLgspCtl.laythontincobanvebenhviencosoytephongkhamtu);
+fakeDMLgspRoute.post("/danhmuctinh/thongkebenhviencosoytephongkhamtutheocactieuchi", fakeDMLgspCtl.thongkebenhviencosoytephongkhamtutheocactieuchi);
+fakeDMLgspRoute.post("/thutuchanhchinh/laythongtinthutuchanhchinh", fakeDMLgspCtl.laythongtinthutuchanhchinh);
+fakeDMLgspRoute.post("/thutuchanhchinh/laydanhsachthutuchanhchinh", fakeDMLgspCtl.laydanhsachthutuchanhchinh);
+fakeDMLgspRoute.post("/vanbancongviec/laydanhsachvanbanlienthongtulgsp", fakeDMLgspCtl.laydanhsachvanbanlienthongtulgsp);
+fakeDMLgspRoute.post("/datdaiquocgia/laydulieuvesolieuquyhoachsudungdat", fakeDMLgspCtl.laydulieuvesolieuquyhoachsudungdat);
 
+fakeDMLgspRoute.post("/vanbandieuhanh/chuyenhosotuphanmemmotcuasangphanmemqlvbtndh", fakeDMLgspCtl.chuyenhosotuphanmemmotcuasangphanmemqlvbtndh);
+fakeDMLgspRoute.post("/vanbandieuhanh/guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua", fakeDMLgspCtl.guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua);
 
 //
 fakeDMLgspRoute.get("/dm-tinh-thanh-pho", fakeDMLgspCtl.dmTinhThanhPho);

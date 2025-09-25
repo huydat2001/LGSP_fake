@@ -671,22 +671,22 @@ async function capnhatketquatrahoso(req, res) {
             "SoBienNhan",
             "NgayTra"
         ];
-        const validate = validateData(req.body, requiredKeys);
-        if (!validate.valid) {
-            return res.status(200).json({
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({
                 data: 0,
                 status: {
                     success: false,
                     code: 400,
                     type: "",
                     time: formatDateTimeVN(),
-                    message: validate.message
+                    message: validation.message
                 }
             });
         }
         const result = await fakeDMLgspService.capnhatketquatrahoso(SoBienNhan, NgayTra);
         if (!result.success) {
-            return res.status(200).json({
+            return res.status(404).json({
                 data: 0,
                 status: {
                     success: false,
@@ -719,16 +719,16 @@ async function capnhattrangthaihosobosung(req, res) {
             "SoBienNhan",
             "NgayHenTraMoi"
         ];
-        const validate = validateData(req.body, requiredKeys);
-        if (!validate.valid) {
-            return res.status(200).json({
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({
                 data: 0,
                 status: {
                     success: false,
                     code: 400,
                     type: "",
                     time: formatDateTimeVN(),
-                    message: validate.message
+                    message: validation.message
                 }
             });
         }
@@ -741,7 +741,7 @@ async function capnhattrangthaihosobosung(req, res) {
         );
 
         if (!result.success) {
-            return res.status(200).json({
+            return res.status(404).json({
                 data: 0,
                 status: {
                     success: false,
@@ -775,16 +775,16 @@ async function guithongbaoxulyhoso(req, res) {
             "SoBienNhan",
             "NoiDung"
         ];
-        const validate = validateData(req.body, requiredKeys);
-        if (!validate.valid) {
-            return res.status(200).json({
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({
                 data: 0,
                 status: {
                     success: false,
                     code: 400,
                     type: "",
                     time: formatDateTimeVN(),
-                    message: validate.message
+                    message: validation.message
                 }
             });
         }
@@ -797,7 +797,7 @@ async function guithongbaoxulyhoso(req, res) {
         );
 
         if (!result.success) {
-            return res.status(200).json({
+            return res.status(404).json({
                 data: 0,
                 status: {
                     success: false,
@@ -831,16 +831,16 @@ async function phanhoihososaiketqua(req, res) {
             "SoBienNhan",
             "NoiDung"
         ];
-        const validate = validateData(req.body, requiredKeys);
-        if (!validate.valid) {
-            return res.status(200).json({
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({
                 data: 0,
                 status: {
                     success: false,
                     code: 400,
                     type: "",
                     time: formatDateTimeVN(),
-                    message: validate.message
+                    message: validation.message
                 }
             });
         }
@@ -852,7 +852,7 @@ async function phanhoihososaiketqua(req, res) {
         );
 
         if (!result.success) {
-            return res.status(200).json({
+            return res.status(404).json({
                 data: 0,
                 status: {
                     success: false,
@@ -874,6 +874,280 @@ async function phanhoihososaiketqua(req, res) {
                 message: result.message || "Phản hồi hồ sơ sai kết quả thành công"
             }
         });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function dongbothongtintaikhoanthuhuongtucongdichvucongquocgia(req, res) {
+    try {
+        const result = await fakeDMLgspService.dongbothongtintaikhoanthuhuongtucongdichvucongquocgia();
+
+        return res.status(200).json({
+            code: 200,
+            message: result.error_message || "Đồng bộ thông tin tài khoản thụ hưởng thành công",
+            data: result
+        });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function tracuuthongtincongdan(req, res) {
+    try {
+        const {
+            MaYeuCau, MaDichVu, MaCanBo,
+            SoDinhDanh, SoCMND, HoVaTen,
+            NgayThangNamSinh, GioiTinh,
+            ThuongTruTinh, ThuongTruHuyen, ThuongTruXa
+        } = req.body;
+
+        const requiredKeys = [
+            "MaYeuCau", "MaDichVu", "MaCanBo",
+            "SoDinhDanh", "HoVaTen",
+            "NgayThangNamSinh", "GioiTinh"
+        ];
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({ status: "error", message: validation.message });
+        }
+
+        const result = await fakeDMLgspService.tracuuthongtincongdan(
+            MaYeuCau, MaDichVu, MaCanBo,
+            SoDinhDanh, SoCMND, HoVaTen,
+            NgayThangNamSinh, GioiTinh,
+            ThuongTruTinh, ThuongTruHuyen, ThuongTruXa
+        );
+
+        return res.status(200).json(result);
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function laythontincobanvebenhviencosoytephongkhamtu(req, res) {
+    try {
+        const { mabenhviencosoytephongkhamtu } = req.body;
+
+        const result = await fakeDMLgspService.laythontincobanvebenhviencosoytephongkhamtu(mabenhviencosoytephongkhamtu);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy",
+                code: "404",
+                data: result.data
+            });
+        }
+
+        return res.status(200).json({
+            message: result.message || "Lấy thông tin cơ bản về bệnh viện, cơ sở y tế, phòng khám thành công",
+            code: "200",
+            data: result.data
+        })
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function thongkebenhviencosoytephongkhamtutheocactieuchi(req, res) {
+    try {
+        const { startTime, endTime } = req.body;
+
+        const result = await fakeDMLgspService.thongkebenhviencosoytephongkhamtutheocactieuchi(startTime, endTime);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy",
+                code: "404",
+                data: result.data
+            });
+        }
+
+        return res.status(200).json({
+            message: result.message || "Lấy thông tin cơ bản về bệnh viện, cơ sở y tế, phòng khám thành công",
+            code: "200",
+            data: result.data
+        })
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function laythongtinthutuchanhchinh(req, res) {
+    try {
+        const { MaThuTucHanhChinh } = req.body;
+
+        const requiredKeys = [
+            "MaThuTucHanhChinh"
+        ];
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({
+                message: validation.message,
+                code: "400",
+                data: []
+            });
+        }
+
+        const result = await fakeDMLgspService.laythongtinthutuchanhchinh(MaThuTucHanhChinh);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy",
+                code: "404",
+                data: result.data
+            });
+        }
+
+        return res.status(200).json({
+            message: result.message || "Lấy thông tin thủ tục hành chính thành công",
+            code: "200",
+            data: result.data
+        })
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function laydanhsachthutuchanhchinh(req, res) {
+    try {
+        const result = await fakeDMLgspService.laydanhsachthutuchanhchinh();
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy",
+                code: "404",
+                data: result.data
+            });
+        }
+
+        return res.status(200).json({
+            message: result.message || "Lấy danh sách thủ tục hành chính thành công",
+            code: "200",
+            data: result.data
+        })
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function laydanhsachvanbanlienthongtulgsp(req, res) {
+    try {
+        const { ServiceType, MessageType } = req.body;
+
+        const result = await fakeDMLgspService.laydanhsachvanbanlienthongtulgsp(ServiceType, MessageType);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy",
+                code: "404",
+                data: result.data
+            });
+        }
+
+        return res.status(200).json({
+            message: result.message || "Lấy thông tin cơ bản về văn bản liên thông thành công",
+            code: "200",
+            data: result.data
+        })
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function laydulieuvesolieuquyhoachsudungdat(req, res) {
+    try {
+        const { mavung, idgiaidoan } = req.body;
+
+        const requiredKeys = [
+            "mavung",
+        ];
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({
+                success: false,
+                code: 400,
+                message: validation.message
+            });
+        }
+
+        const result = await fakeDMLgspService.laydulieuvesolieuquyhoachsudungdat(mavung, idgiaidoan);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy",
+                code: "404",
+                data: result.data
+            });
+        }
+
+        return res.status(200).json({
+            message: result.message || "Lấy dữ liệu về số liệu quy hoạch sử dụng đất thành công",
+            code: "200",
+            data: result.data
+        })
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function chuyenhosotuphanmemmotcuasangphanmemqlvbtndh(req, res) {
+    try {
+        const { mahoso } = req.body;
+
+        const requiredKeys = [
+            "mahoso",
+        ];
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({
+                success: false,
+                code: 400,
+                message: validation.message
+            });
+        }
+
+        const result = await fakeDMLgspService.chuyenhosotuphanmemmotcuasangphanmemqlvbtndh(mahoso);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy hồ sơ",
+                code: "404",
+                data: result.data
+            });
+        }
+
+        return res.status(200).json({
+            message: result.message || "Lấy dữ liệu hồ sơ một cửa thành công",
+            code: "200",
+            data: result.data
+        })
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua(req, res) {
+    try {
+        const { mahoso } = req.body;
+
+        const requiredKeys = [
+            "mahoso",
+        ];
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({
+                success: false,
+                code: 400,
+                message: validation.message
+            });
+        }
+
+        const result = await fakeDMLgspService.guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua(mahoso);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy hồ sơ",
+                code: "404",
+                data: result.data
+            });
+        }
+
+        return res.status(200).json({
+            message: result.message || "Gửi kết quả giải quyết HS từ phần mềm QLVB&TNĐH sang phần mềm một cửa thành công",
+            code: "200",
+            data: result.data
+        })
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
     }
@@ -934,4 +1208,14 @@ module.exports = {
     capnhattrangthaihosobosung,
     guithongbaoxulyhoso,
     phanhoihososaiketqua,
+    dongbothongtintaikhoanthuhuongtucongdichvucongquocgia,
+    tracuuthongtincongdan,
+    laythontincobanvebenhviencosoytephongkhamtu,
+    laythongtinthutuchanhchinh,
+    laydanhsachvanbanlienthongtulgsp,
+    thongkebenhviencosoytephongkhamtutheocactieuchi,
+    laydulieuvesolieuquyhoachsudungdat,
+    laydanhsachthutuchanhchinh,
+    chuyenhosotuphanmemmotcuasangphanmemqlvbtndh,
+    guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua
 };

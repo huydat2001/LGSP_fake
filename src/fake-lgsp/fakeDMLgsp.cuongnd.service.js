@@ -1,5 +1,49 @@
 const connectDBMySql = require("../config/mySqlDB");
+const { queryDB } = require("./helper");
 const db = connectDBMySql(); 
+
+function compareDateFlexible(dbDate, bodyDate) {
+    if (!dbDate || !bodyDate) return false;
+
+    const db = new Date(dbDate);
+    if (isNaN(db.getTime())) return false;
+
+    // Nếu body là Date object
+    if (bodyDate instanceof Date) {
+        return db.getFullYear() === bodyDate.getFullYear() &&
+               db.getMonth() === bodyDate.getMonth() &&
+               db.getDate() === bodyDate.getDate();
+    }
+
+    const bd = String(bodyDate).trim();
+
+    // Chỉ năm (yyyy)
+    if (/^\d{4}$/.test(bd)) {
+        return db.getFullYear().toString() === bd;
+    }
+
+    // yyyy-mm hoặc yyyy/mm
+    if (/^\d{4}[-\/]\d{2}$/.test(bd)) {
+        const [y, m] = bd.split(/[-\/]/);
+        return db.getFullYear().toString() === y && (db.getMonth() + 1).toString().padStart(2, "0") === m;
+    }
+
+    // yyyy-mm-dd (dấu - / .)
+    if (/^\d{4}[-\/.]\d{2}[-\/.]\d{2}$/.test(bd)) {
+        const ymd = bd.split(/[-\/.]/);
+        const [y, m, d] = ymd;
+        return db.getFullYear().toString() === y &&
+               (db.getMonth() + 1).toString().padStart(2, "0") === m &&
+               db.getDate().toString().padStart(2, "0") === d;
+    }
+
+    // yyyy-mm-dd hh:mm:ss hoặc yyyy-mm-ddThh:mm:ss
+    if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(bd)) {
+        const bdDate = new Date(bd.replace(" ", "T"));
+        return !isNaN(bdDate.getTime()) && db.getTime() === bdDate.getTime();
+    }
+    return false;
+}
 
 function dmDuongBo() {
     return new Promise((resolve, reject) => {
@@ -778,18 +822,21 @@ function capnhattrangthaihosobosung(SoBienNhan, NgayHenTraMoi, GhiChu, DanhSachG
 }
 function guithongbaoxulyhoso(SoBienNhan, NoiDung, LoaiThongBao, DanhSachGiayToBoSung) {
     return new Promise((resolve, reject) => {
-        db.query("SELECT id FROM hosomotcua WHERE sobiennhan = ?", [SoBienNhan], (err, rows) => {
+        db.query("SELECT id, loaithongbao FROM hosomotcua WHERE sobiennhan = ?", [SoBienNhan], (err, rows) => {
             if (err) return reject(err);
             if (rows.length === 0) {
                 return resolve({ success: false, message: "Không tìm thấy hồ sơ" });
             }
             const hosomotcuaId = rows[0].id;
+            const currentLoaiThongBao = rows[0].loaithongbao;
+            console.log(currentLoaiThongBao);
+            const newLoaiThongBao = LoaiThongBao != null ? LoaiThongBao : currentLoaiThongBao;
             const sqlUpdate = `
                 UPDATE hosomotcua
                 SET noidung = ?, loaithongbao = ?
                 WHERE id = ?
             `;
-            db.query(sqlUpdate, [NoiDung, LoaiThongBao || null, hosomotcuaId], (err2) => {
+            db.query(sqlUpdate, [NoiDung, newLoaiThongBao, hosomotcuaId], (err2) => {
                 if (err2) return reject(err2);
                 if (Array.isArray(DanhSachGiayToBoSung) && DanhSachGiayToBoSung.length > 0) {
                     DanhSachGiayToBoSung.forEach(gt => {
@@ -844,6 +891,427 @@ function phanhoihososaiketqua(SoBienNhan, NoiDung, DanhSachGiayToDinhKem) {
                     if (err2) return reject(err2);
                     resolve({ success: true, data: rows[0] });
                 });
+            });
+        });
+    });
+}
+function dongbothongtintaikhoanthuhuongtucongdichvucongquocgia() {
+    return {
+        error_code: "0",
+        error_message: "Thành công",
+        transactionReceipt: "/receipts/20250924_001.pdf"
+    };
+}
+function tracuuthongtincongdan(
+    MaYeuCau, MaDichVu, MaCanBo,
+    SoDinhDanh, SoCMND, HoVaTen,
+    NgayThangNamSinh, GioiTinh,
+    ThuongTruTinh, ThuongTruHuyen, ThuongTruXa
+) {
+    return new Promise((resolve, reject) => {
+        db.query(
+            "SELECT * FROM thongtin_congdan WHERE sodinhdanh = ? OR socmnd = ?",
+            [SoDinhDanh, SoCMND],
+            (err, rows) => {
+                if (err) return reject(err);
+
+                if (rows.length === 0) {
+                    return resolve({
+                        TonTai: false,
+                        NoiDung: {}
+                    });
+                }
+
+                const cd = rows[0];
+                const NoiDung = {
+                    MaYeuCau: cd.mayeucau === MaYeuCau,
+                    MaDichVu: cd.madichvu === MaDichVu,
+                    MaCanBo: cd.macanbo === MaCanBo,
+                    SoCMND: cd.socmnd === SoCMND,
+                    SoDinhDanh: cd.sodinhdanh === SoDinhDanh,
+                    HoVaTen: cd.hovaten === HoVaTen,
+                    NgayThangNamSinh: compareDateFlexible(cd.ngaythangnamsinh, NgayThangNamSinh),
+                    GioiTinh: cd.gioitinh === GioiTinh,
+                    ThuongTruTinh: !ThuongTruTinh || cd.thuongtrutinh === ThuongTruTinh,
+                    ThuongTruHuyen: !ThuongTruHuyen || cd.thuongtruhuyen === ThuongTruHuyen,
+                    ThuongTruXa: !ThuongTruXa || cd.thuongtruxa === ThuongTruXa
+                };
+                return resolve({
+                    TonTai: true,
+                    NoiDung
+                });
+            }
+        );
+    });
+}
+function laythontincobanvebenhviencosoytephongkhamtu(mabenhviencosoytephongkhamtu) {
+    return new Promise((resolve, reject) => {
+        let query = "SELECT * FROM hospital_emr_share WHERE code = ?";
+        let params = [mabenhviencosoytephongkhamtu];
+
+        // Nếu đầu vào là mảng
+        if (Array.isArray(mabenhviencosoytephongkhamtu)) {
+            const placeholders = mabenhviencosoytephongkhamtu.map(() => "?").join(", ");
+            query = `SELECT * FROM hospital_emr_share WHERE code IN (${placeholders})`;
+            params = mabenhviencosoytephongkhamtu;
+        }
+
+        db.query(query, params, (err, rows) => {
+            if (err) return reject(err);
+            if (rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy bệnh viện/cơ sở y tế/phòng khám",
+                    data: []
+                });
+            }
+            resolve({
+                success: true,
+                message: "Lấy thông tin thành công",
+                data: rows
+            });
+        });
+    });
+}
+function thongkebenhviencosoytephongkhamtutheocactieuchi(startTime, endTime) {
+    return new Promise((resolve, reject) => {
+        let query = "SELECT * FROM hospital_emr_share WHERE 1=1";
+        const params = [];
+        if (startTime) {
+            query += " AND createdAt >= ?";
+            params.push(`${startTime} 00:00:00`);
+        }
+        if (endTime) {
+            query += " AND createdAt <= ?";
+            params.push(`${endTime} 23:59:59`);
+        }
+        db.query(query, params, (err, rows) => {
+            if (err) return reject(err);
+            if (!rows || rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy dữ liệu thống kê",
+                    data: []
+                });
+            }
+            resolve({
+                success: true,
+                message: "Thống kê bệnh viện/cơ sở y tế/phòng khám thành công",
+                data: rows
+            });
+        });
+    });
+}
+async function laythongtinthutuchanhchinh(MaThuTucHanhChinh) {
+    let queryTTHC = "SELECT * FROM tthc";
+    let paramsTTHC = [];
+
+    if (Array.isArray(MaThuTucHanhChinh) && MaThuTucHanhChinh.length > 0) {
+        const placeholders = MaThuTucHanhChinh.map(() => "?").join(", ");
+        queryTTHC += ` WHERE MaTTHC IN (${placeholders})`;
+        paramsTTHC = MaThuTucHanhChinh;
+    } else if (typeof MaThuTucHanhChinh === "string" && MaThuTucHanhChinh.trim() !== "") {
+        queryTTHC += ` WHERE MaTTHC = ?`;
+        paramsTTHC = [MaThuTucHanhChinh];
+    }
+
+    try {
+        const tthcRows = await queryDB(db, queryTTHC, paramsTTHC);
+        if (!tthcRows || tthcRows.length === 0) {
+            return { success: false, message: "Không tìm thấy thủ tục hành chính", data: [] };
+        }
+
+        const finalData = await Promise.all(tthcRows.map(async tthc => {
+            const tthcId = tthc.id;
+
+            // Lấy dữ liệu các bảng liên quan song song
+            const [
+                capThucHien,
+                linhVuc,
+                trinhTuThucHien,
+                cachThucThucHien,
+                thanhPhanHoSo,
+                doiTuongThucHien,
+                coQuan,
+                ketQuaThucHien,
+                canCuPhapLy,
+                tthcLienQuan
+            ] = await Promise.all([
+                queryDB(db, "SELECT CapThucHien, TenCap FROM cap_thuc_hien WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT MaLinhVuc, TenLinhVuc FROM linh_vuc WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT id, TruongHop FROM trinh_tu_thuc_hien WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT id, Kenh FROM cach_thuc_thuc_hien WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT id, TruongHop FROM thanh_phan_ho_so WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT MaDoiTuong, TenDoiTuong FROM doi_tuong_thuc_hien WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT Loai, MaDonVi, TenDonVi FROM co_quan WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT MaGiayTo, TenGiayTo FROM ket_qua_thuc_hien WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT SoVanBan, TenVanBan FROM can_cu_phap_ly WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT MaTTHC, TenTTHC FROM tthc_lien_quan WHERE tthc_id = ?", [tthcId])
+            ]);
+
+            // Thêm trinh tu chi tiết
+            const trinhTuFull = await Promise.all(trinhTuThucHien.map(async tt => {
+                const trinhTu = await queryDB(db, "SELECT TenTrinhTu FROM trinh_tu WHERE trinh_tu_thuc_hien_id = ?", [tt.id]);
+                return { TruongHop: tt.TruongHop, TrinhTu: trinhTu };
+            }));
+
+            // Thêm thoi_gian_giai_quyet + phi_le_phi
+            const cachThucFull = await Promise.all(cachThucThucHien.map(async c => {
+                const thoiGian = await queryDB(db, "SELECT id, ThoiGianGiaiQuyet, DonViTinh, MoTa FROM thoi_gian_giai_quyet WHERE cach_thuc_id = ?", [c.id]);
+                const thoiGianFull = await Promise.all(thoiGian.map(async tgq => {
+                    const phiLePhi = await queryDB(db, "SELECT MaPhiLePhi, SoTien, DonVi, MoTa FROM phi_le_phi WHERE thoi_gian_id = ?", [tgq.id]);
+                    return { ...tgq, PhiLePhi: phiLePhi };
+                }));
+                return { ...c, ThoiGianGiaiQuyet: thoiGianFull };
+            }));
+
+            // Thêm giay_to trong thanh_phan_ho_so
+            const thanhPhanFull = await Promise.all(thanhPhanHoSo.map(async tp => {
+                const giayTo = await queryDB(db, "SELECT MaGiayTo, TenGiayTo, SoBanChinh, SoBanSao, TenMauDon, UrlMauDon FROM giay_to WHERE thanh_phan_id = ?", [tp.id]);
+                return { ...tp, GiayTo: giayTo };
+            }));
+
+            return {
+                serviceType: tthc.serviceType,
+                MaTTHC: tthc.MaTTHC,
+                TenTTHC: tthc.TenTTHC,
+                MaCoQuanCongBo: tthc.MaCoQuanCongBo,
+                CapThucHien: capThucHien,
+                LoaiTTHC: tthc.LoaiTTHC,
+                LinhVucThucHien: linhVuc,
+                TrinhTuThucHien: trinhTuFull,
+                CachThucThucHien: cachThucFull,
+                ThanhPhanHoSo: thanhPhanFull,
+                DoiTuongThucHien: doiTuongThucHien,
+                MoTaDoiTuongThucHien: tthc.MoTaDoiTuongThucHien,
+                CoQuanThucHien: coQuan.filter(q => q.Loai === 'ThucHien'),
+                CoQuanCoThamQuyen: coQuan.filter(q => q.Loai === 'CoThamQuyen'),
+                CoQuanDuocUyQuyen: coQuan.filter(q => q.Loai === 'DuocUyQuyen'),
+                CoQuanPhoiHop: coQuan.filter(q => q.Loai === 'PhoiHop'),
+                DiaChiTiepNhan: tthc.DiaChiTiepNhan,
+                KetQuaThucHien: ketQuaThucHien,
+                CanCuPhapLy: canCuPhapLy,
+                YeuCau: tthc.YeuCau,
+                TTHCLienQuan: tthcLienQuan,
+                TuKhoa: tthc.TuKhoa,
+                IdQuyetDinhCongBo: tthc.IdQuyetDinhCongBo,
+                TrangThai: tthc.TrangThai,
+                MoTa: tthc.MoTa
+            };
+        }));
+
+        if (typeof MaThuTucHanhChinh === "string" || (Array.isArray(MaThuTucHanhChinh) && MaThuTucHanhChinh.length === 1)) {
+            return { success: true, message: "Lấy thông tin thủ tục hành chính thành công", data: finalData[0] };
+        }
+
+        return { success: true, message: "Lấy thông tin thủ tục hành chính thành công", data: finalData };
+    } catch (error) {
+        throw error;
+    }
+}
+async function laydanhsachthutuchanhchinh() {
+    try {
+        const tthcRows = await queryDB(db, "SELECT * FROM tthc", []);
+        if (!tthcRows || tthcRows.length === 0) {
+            return { success: false, message: "Không có thủ tục hành chính nào", data: [] };
+        }
+
+        const finalData = await Promise.all(tthcRows.map(async tthc => {
+            const tthcId = tthc.id;
+
+            const [
+                capThucHien,
+                linhVuc,
+                trinhTuThucHien,
+                cachThucThucHien,
+                thanhPhanHoSo,
+                doiTuongThucHien,
+                coQuan,
+                ketQuaThucHien,
+                canCuPhapLy,
+                tthcLienQuan
+            ] = await Promise.all([
+                queryDB(db, "SELECT CapThucHien, TenCap FROM cap_thuc_hien WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT MaLinhVuc, TenLinhVuc FROM linh_vuc WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT id, TruongHop FROM trinh_tu_thuc_hien WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT id, Kenh FROM cach_thuc_thuc_hien WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT id, TruongHop FROM thanh_phan_ho_so WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT MaDoiTuong, TenDoiTuong FROM doi_tuong_thuc_hien WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT Loai, MaDonVi, TenDonVi FROM co_quan WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT MaGiayTo, TenGiayTo FROM ket_qua_thuc_hien WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT SoVanBan, TenVanBan FROM can_cu_phap_ly WHERE tthc_id = ?", [tthcId]),
+                queryDB(db, "SELECT MaTTHC, TenTTHC FROM tthc_lien_quan WHERE tthc_id = ?", [tthcId])
+            ]);
+
+            const trinhTuFull = await Promise.all(trinhTuThucHien.map(async tt => {
+                const trinhTu = await queryDB(db, "SELECT TenTrinhTu FROM trinh_tu WHERE trinh_tu_thuc_hien_id = ?", [tt.id]);
+                return { TruongHop: tt.TruongHop, TrinhTu: trinhTu };
+            }));
+
+            const cachThucFull = await Promise.all(cachThucThucHien.map(async c => {
+                const thoiGian = await queryDB(db, "SELECT id, ThoiGianGiaiQuyet, DonViTinh, MoTa FROM thoi_gian_giai_quyet WHERE cach_thuc_id = ?", [c.id]);
+                const thoiGianFull = await Promise.all(thoiGian.map(async tgq => {
+                    const phiLePhi = await queryDB(db, "SELECT MaPhiLePhi, SoTien, DonVi, MoTa FROM phi_le_phi WHERE thoi_gian_id = ?", [tgq.id]);
+                    return { ...tgq, PhiLePhi: phiLePhi };
+                }));
+                return { ...c, ThoiGianGiaiQuyet: thoiGianFull };
+            }));
+
+            const thanhPhanFull = await Promise.all(thanhPhanHoSo.map(async tp => {
+                const giayTo = await queryDB(db, "SELECT MaGiayTo, TenGiayTo, SoBanChinh, SoBanSao, TenMauDon, UrlMauDon FROM giay_to WHERE thanh_phan_id = ?", [tp.id]);
+                return { ...tp, GiayTo: giayTo };
+            }));
+
+            return {
+                serviceType: tthc.serviceType,
+                MaTTHC: tthc.MaTTHC,
+                TenTTHC: tthc.TenTTHC,
+                MaCoQuanCongBo: tthc.MaCoQuanCongBo,
+                CapThucHien: capThucHien,
+                LoaiTTHC: tthc.LoaiTTHC,
+                LinhVucThucHien: linhVuc,
+                TrinhTuThucHien: trinhTuFull,
+                CachThucThucHien: cachThucFull,
+                ThanhPhanHoSo: thanhPhanFull,
+                DoiTuongThucHien: doiTuongThucHien,
+                MoTaDoiTuongThucHien: tthc.MoTaDoiTuongThucHien,
+                CoQuanThucHien: coQuan.filter(q => q.Loai === 'ThucHien'),
+                CoQuanCoThamQuyen: coQuan.filter(q => q.Loai === 'CoThamQuyen'),
+                CoQuanDuocUyQuyen: coQuan.filter(q => q.Loai === 'DuocUyQuyen'),
+                CoQuanPhoiHop: coQuan.filter(q => q.Loai === 'PhoiHop'),
+                DiaChiTiepNhan: tthc.DiaChiTiepNhan,
+                KetQuaThucHien: ketQuaThucHien,
+                CanCuPhapLy: canCuPhapLy,
+                YeuCau: tthc.YeuCau,
+                TTHCLienQuan: tthcLienQuan,
+                TuKhoa: tthc.TuKhoa,
+                IdQuyetDinhCongBo: tthc.IdQuyetDinhCongBo,
+                TrangThai: tthc.TrangThai,
+                MoTa: tthc.MoTa
+            };
+        }));
+
+        return { success: true, message: "Lấy danh sách thủ tục hành chính thành công", data: finalData };
+    } catch (error) {
+        throw error;
+    }
+}
+function laydanhsachvanbanlienthongtulgsp(ServiceType, MessageType) {
+    return new Promise((resolve, reject) => {
+        let query = "SELECT * FROM van_ban_lien_thong_LGSP";
+        let params = [];
+
+        if (ServiceType && MessageType) {
+            query += " WHERE ServiceType = ? AND MessageType = ?";
+            params.push(ServiceType, MessageType);
+        } else if (ServiceType) {
+            query += " WHERE ServiceType = ?";
+            params.push(ServiceType);
+        } else if (MessageType) {
+            query += " WHERE MessageType = ?";
+            params.push(MessageType);
+        }
+
+        db.query(query, params, (err, rows) => {
+            if (err) return reject(err);
+            if (rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy thông tin cơ bản về văn bản liên thông",
+                    data: []
+                });
+            }
+            resolve({
+                success: true,
+                message: "Lấy thông tin cơ bản về văn bản liên thông thành công",
+                data: rows
+            });
+        });
+    });
+}
+function laydulieuvesolieuquyhoachsudungdat(mavung, idgiaidoan) {
+    return new Promise((resolve, reject) => {
+        let query = `SELECT * FROM so_lieu_quy_hoach_su_dung_dat WHERE mavungquyhoach = ?`;
+        let params = [mavung];
+
+        if (idgiaidoan) {
+            query += ` AND giaidoanquyhoach = ?`;
+            params.push(idgiaidoan);
+        }
+
+        db.query(query, params, (err, rows) => {
+            if (err) return reject(err);
+            if (rows.length === 0) {
+                return resolve({ 
+                    success: false, 
+                    message: "Không tìm thấy số liệu quy hoạch sử dụng đất", 
+                    data: [] 
+                });
+            }
+            resolve({
+                success: true,
+                message: "Lấy dữ liệu về số liệu quy hoạch sử dụng đất thành công",
+                data: rows
+            });
+        });
+    });
+}
+function chuyenhosotuphanmemmotcuasangphanmemqlvbtndh(mahoso) {
+    return new Promise((resolve, reject) => {
+        let query = `SELECT * FROM hosomotcua`;
+        let params = [];
+
+        if (typeof mahoso === "string" && mahoso.trim() !== "") {
+            query += ` WHERE mahosomotcua = ?`;
+            params = [mahoso.trim()];
+        } else if (Array.isArray(mahoso) && mahoso.length > 0) {
+            const placeholders = mahoso.map(() => "?").join(", ");
+            query += ` WHERE mahosomotcua IN (${placeholders})`;
+            params = mahoso;
+        }
+        db.query(query, params, (err, rows) => {
+            if (err) return reject(err);
+            if (!rows || rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy hồ sơ một cửa",
+                    data: []
+                });
+            }
+            resolve({
+                success: true,
+                message: "Lấy dữ liệu hồ sơ một cửa thành công",
+                data: rows
+            });
+        });
+    });
+}
+function guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua(mahoso) {
+    return new Promise((resolve, reject) => {
+        let query = `SELECT * FROM dong_bo_kq`;
+        let params = [];
+
+        if (typeof mahoso === "string" && mahoso.trim() !== "") {
+            query += ` WHERE MaHoSo = ?`;
+            params = [mahoso.trim()];
+        } else if (Array.isArray(mahoso) && mahoso.length > 0) {
+            const placeholders = mahoso.map(() => "?").join(", ");
+            query += ` WHERE MaHoSo IN (${placeholders})`;
+            params = mahoso;
+        }
+        db.query(query, params, (err, rows) => {
+            if (err) return reject(err);
+            if (!rows || rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy kết quả giải quyết HS",
+                    data: []
+                });
+            }
+            resolve({
+                success: true,
+                message: "Gửi kết quả giải quyết HS từ phần mềm QLVB&TNĐH sang phần mềm một cửa thành công",
+                data: rows
             });
         });
     });
@@ -903,5 +1371,15 @@ module.exports = {
     capnhatketquatrahoso,
     capnhattrangthaihosobosung,
     guithongbaoxulyhoso,
-    phanhoihososaiketqua
+    phanhoihososaiketqua,
+    dongbothongtintaikhoanthuhuongtucongdichvucongquocgia,
+    tracuuthongtincongdan,
+    laythontincobanvebenhviencosoytephongkhamtu,
+    laythongtinthutuchanhchinh,
+    laydanhsachvanbanlienthongtulgsp,
+    thongkebenhviencosoytephongkhamtutheocactieuchi,
+    laydulieuvesolieuquyhoachsudungdat,
+    laydanhsachthutuchanhchinh,
+    chuyenhosotuphanmemmotcuasangphanmemqlvbtndh,
+    guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua
 };
