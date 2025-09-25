@@ -515,7 +515,7 @@ function getLinkedDocumentDetails(docId) {
         const params = [];
 
         if (docId) {
-            conditions.push("JSON_UNQUOTE(JSON_EXTRACT(data, '$.docId')) = ?");
+            conditions.push("docId= ?");
             params.push(docId);
         }
         if (conditions.length > 0) {
@@ -531,12 +531,43 @@ function getLinkedDocumentDetails(docId) {
 
 function syncProcessedRecordsToNationalPortal(session, maDV, service, data) {
     return new Promise((resolve, reject) => {
-        const sqlInsert  = `
-            INSERT INTO sync_processed_records
-            (session, maDV, service, data)
-            VALUES (?, ?, ?, ?)
+        const sqlInsert = `
+        INSERT INTO sync_processed_records
+        (
+        Session, Madonvi, service,
+        Thang, Nam, SoNhanTrongKy, SoTonKyTruoc, TongSoXuLy, 
+        TongDaXuLy, TongXuLyDungHan, PhanTramXuLyDungHan, 
+        TongXuLyTreHan, PhanTramXuLyTreHan, 
+        TongChuaXuLy, TongChuaXuLyTrongHan, PhanTramChuaXuLyTrongHan,
+        TongChuaXuLyTreHan, PhanTramChuaXuLyTreHan, 
+        GhiChu, TenDonVi, LoaiThongKe
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
-        const paramsInsert = [session, maDV, service, JSON.stringify(data)];
+        const paramsInsert = [
+            session,
+            maDV,
+            service,
+            data.Thang,
+            data.Nam,
+            data.SoNhanTrongKy,
+            data.SoTonKyTruoc,
+            data.TongSoXuLy,
+            data.TongDaXuLy,
+            data.TongXuLyDungHan,
+            data.PhanTramXuLyDungHan,
+            data.TongXuLyTreHan,
+            data.PhanTramXuLyTreHan,
+            data.TongChuaXuLy,
+            data.TongChuaXuLyTrongHan,
+            data.PhanTramChuaXuLyTrongHan,
+            data.TongChuaXuLyTreHan,
+            data.PhanTramChuaXuLyTreHan,
+            data.GhiChu,
+            data.TenDonVi,
+            data.LoaiThongKe
+        ];
+
 
          db.query(sqlInsert, paramsInsert, (err, result) => {
             if (err) return reject(err);
@@ -600,100 +631,316 @@ function getEdocumentStatusStatsFromLGSP(startDate, endDate) {
 }
 function getCaseInfoFromOneStopSystem(madonvi, mahoso) {
     return new Promise((resolve, reject) => {
-        const sqlInsert  = `
-            INSERT INTO lookup_case_info_onestop
-            (madonvi, mahoso)
-            VALUES (?, ?)
+        let sql = `
+            SELECT * FROM lookup_case_info_onestop
         `;
-        const paramsInsert = [madonvi, mahoso];
+        const conditions = [];
+        const params = [];
 
-         db.query(sqlInsert, paramsInsert, (err, result) => {
+        if (madonvi) {
+            conditions.push("Madonvi = ?");
+            params.push(madonvi);
+        }
+        if (mahoso) {
+            conditions.push("Mahoso = ?");
+            params.push(mahoso);
+        }
+        if (conditions.length > 0) {
+            sql += " WHERE " + conditions.join(" AND ");
+        }
+
+        db.query(sql, params, (err, results) => {
             if (err) return reject(err);
+            if (results.length === 0) return resolve([]);
 
-            const insertedId = result.insertId;
+            const caseId = results[0].id; // lấy case_id
+            const caseInfo = results[0];
 
-            // Lấy lại bản ghi vừa insert
-            db.query('SELECT * FROM lookup_case_info_onestop WHERE id = ?', [insertedId], (err2, rows) => {
-                if (err2) return reject(err2);
-                resolve(rows[0]); // Trả về dữ liệu bản ghi
-            });
+            // Query song song các bảng con
+            const queries = {
+                TaiLieuNop: "SELECT * FROM tai_lieu_nop WHERE case_id = ?",
+                DanhSachLePhi: "SELECT * FROM le_phi WHERE case_id = ?",
+                DanhSachTepDinhKemKhac: "SELECT * FROM tep_dinh_kem_khac WHERE case_id = ?",
+                DanhSachHoSoBoSung: "SELECT * FROM ho_so_bo_sung WHERE case_id = ?",
+                DanhSachGiayToKetQua: "SELECT * FROM giay_to_ket_qua WHERE case_id = ?"
+            };
+
+            const childData = {};
+
+            let completed = 0;
+            const total = Object.keys(queries).length;
+
+            for (const key in queries) {
+                db.query(queries[key], [caseId], (err, rows) => {
+                    if (err) return reject(err);
+                    childData[key] = rows;
+                    completed++;
+                    if (completed === total) {
+                        resolve({
+                            ...caseInfo,
+                            ...childData
+                        });
+                    }
+                });
+            }
         });
     });
 }
+
 function traCuuThongTinHoSoTrenCongDichVuCongQuocGia(madonvi, mahoso) {
     return new Promise((resolve, reject) => {
-        const sqlInsert  = `
-            INSERT INTO lookup_case_info_dichvucong
-            (madonvi, mahoso)
-            VALUES (?, ?)
+        //lookup_case_info_dichvucong
+        let sql = `
+            SELECT * FROM lookup_case_info_onestop
         `;
-        const paramsInsert = [madonvi, mahoso];
+        const conditions = [];
+        const params = [];
 
-         db.query(sqlInsert, paramsInsert, (err, result) => {
+        if (madonvi) {
+            conditions.push("Madonvi = ?");
+            params.push(madonvi);
+        }
+        if (mahoso) {
+            conditions.push("Mahoso = ?");
+            params.push(mahoso);
+        }
+        if (conditions.length > 0) {
+            sql += " WHERE " + conditions.join(" AND ");
+        }
+
+        db.query(sql, params, (err, results) => {
             if (err) return reject(err);
+            if (results.length === 0) return resolve([]);
 
-            const insertedId = result.insertId;
+            const caseId = results[0].id; // lấy case_id
+            const caseInfo = results[0];
 
-            // Lấy lại bản ghi vừa insert
-            db.query('SELECT * FROM lookup_case_info_dichvucong WHERE id = ?', [insertedId], (err2, rows) => {
-                if (err2) return reject(err2);
-                resolve(rows[0]); // Trả về dữ liệu bản ghi
-            });
+            // Query song song các bảng con
+            const queries = {
+                TaiLieuNop: "SELECT * FROM tai_lieu_nop WHERE case_id = ?",
+                DanhSachLePhi: "SELECT * FROM le_phi WHERE case_id = ?",
+                DanhSachTepDinhKemKhac: "SELECT * FROM tep_dinh_kem_khac WHERE case_id = ?",
+                DanhSachHoSoBoSung: "SELECT * FROM ho_so_bo_sung WHERE case_id = ?",
+                DanhSachGiayToKetQua: "SELECT * FROM giay_to_ket_qua WHERE case_id = ?"
+            };
+
+            const childData = {};
+
+            let completed = 0;
+            const total = Object.keys(queries).length;
+
+            for (const key in queries) {
+                db.query(queries[key], [caseId], (err, rows) => {
+                    if (err) return reject(err);
+                    childData[key] = rows;
+                    completed++;
+                    if (completed === total) {
+                        resolve({
+                            ...caseInfo,
+                            ...childData
+                        });
+                    }
+                });
+            }
         });
     });
 }
 function dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia(session, maDV, service, data) {
-     return new Promise((resolve, reject) => {
-        const sqlInsert  = `
-            INSERT INTO dong_bo_tham_do_yk
-            (session, maDV, service, data)
-            VALUES (?, ?, ?, ?)
-        `;
-        const paramsInsert = [session, maDV, service, JSON.stringify(data)];
+    return new Promise((resolve, reject) => {
+        const sqlInsertMain = `
+    INSERT INTO dong_bo_tham_do_yk
+    (NgayTongHop, TongSoNguoiDanhGia, PhanTramDanhGiaRatHaiLong,
+     PhanTramDanhGiaHaiLong, PhanTramDanhGiaChuaHaiLong,
+     Madonvi, TenDonVi, Session, service)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+`;
 
-         db.query(sqlInsert, paramsInsert, (err, result) => {
+        const paramsMain = [
+            data.NgayTongHop,
+            data.TongSoNguoiDanhGia,
+            data.PhanTramDanhGiaRatHaiLong,
+            data.PhanTramDanhGiaHaiLong,
+            data.PhanTramDanhGiaChuaHaiLong,
+            maDV,
+            data.TenDonVi,
+            session,
+            service
+        ];
+
+        db.query(sqlInsertMain, paramsMain, (err, result) => {
             if (err) return reject(err);
+            const mainId = result.insertId; // id vừa insert vào bảng chính
 
-            const insertedId = result.insertId;
+            // Bước 2: Chèn vào bảng chi tiết
+            const sqlInsertDetail = `
+        INSERT INTO ds_noidung_ykien
+        (case_id, MaThuTuc, NoiDung,
+         PhanTramDanhGiaDichVuRatHaiLong,
+         PhanTramDanhGiaDichVuHaiLong,
+         PhanTramDanhGiaDichVuChuaHaiLong)
+        VALUES (?, ?, ?, ?, ?, ?)
+    `;
+            const paramsDetail = [
+                mainId,
+                data.MaThuTuc,
+                data.NoiDung,
+                data.PhanTramDanhGiaDichVuRatHaiLong,
+                data.PhanTramDanhGiaDichVuHaiLong,
+                data.PhanTramDanhGiaDichVuChuaHaiLong
+            ];
 
-            // Lấy lại bản ghi vừa insert
-            db.query('SELECT * FROM dong_bo_tham_do_yk WHERE id = ?', [insertedId], (err2, rows) => {
+            db.query(sqlInsertDetail, paramsDetail, (err2, result2) => {
                 if (err2) return reject(err2);
-                resolve(rows[0]); // Trả về dữ liệu bản ghi
+
+                // Trả về dữ liệu bảng chi tiết (hoặc cả 2 bảng)
+                db.query(`
+    SELECT d.id, d.case_id, d.MaThuTuc, d.NoiDung,
+           d.PhanTramDanhGiaDichVuRatHaiLong, d.PhanTramDanhGiaDichVuHaiLong, d.PhanTramDanhGiaDichVuChuaHaiLong,
+           m.Madonvi, m.Session, m.service
+    FROM ds_noidung_ykien d
+    JOIN dong_bo_tham_do_yk m ON d.case_id = m.id
+    WHERE d.id = ?
+`, [result2.insertId], (err3, rows) => {
+                    if (err3) return reject(err3);
+                    resolve(rows[0]);
+                });
             });
+        });
+
+    });
+}
+async function dongbohosolencongdichvucongquocgia(session, maDV, service, data) {
+    return new Promise((resolve, reject) => {
+        db.beginTransaction(async (errTran) => {
+            if (errTran) return reject(errTran);
+
+            try {
+                const sql = `
+                    INSERT INTO dong_bo_dvc
+                    (MaHoSo, MaTTHC, TenTTHC, MaLinhVuc, TenLinhVuc,
+                     KenhThucHien, ChuHoSo, LoaiDoiTuong, MaDoiTuong,
+                     ThongTinKhac, Email, Fax, SoDienThoai, TrichYeuHoSo,
+                     NgayTiepNhan, NgayHenTra, TrangThaiHoSo, NgayTra, ThongTinTra,
+                     HinhThuc, NgayKetThucXuLy, DonViXuLy, GhiChu,
+                     TaiLieuNop, DanhSachLePhi, DanhSachTepDinhKemKhac, DanhSachHoSoBoSung,
+                     DanhSachGiayToBoSung, DanhSachLePhiBoSung, DanhSachGiayToKetQua,
+                     DinhDanhCHS, DSKetNoiCSDL,
+                     NoiNopHoSo, HoSoCoThanhPhanSoHoa, TaiKhoanDuocXacThucVoiVNeID,
+                     DuocThanhToanTrucTuyen, NgayTuChoi, NgayNopHoSo,
+                     Session, MaDonVi, service)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                            ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `;
+
+                const params = [
+                    data.MaHoSo, data.MaTTHC, data.TenTTHC, data.MaLinhVuc, data.TenLinhVuc,
+                    data.KenhThucHien, data.ChuHoSo, data.LoaiDoiTuong, data.MaDoiTuong,
+                    data.ThongTinKhac, data.Email, data.Fax, data.SoDienThoai, data.TrichYeuHoSo,
+                    data.NgayTiepNhan, data.NgayHenTra, data.TrangThaiHoSo, data.NgayTra, data.ThongTinTra,
+                    data.HinhThuc, data.NgayKetThucXuLy, data.DonViXuLy, data.GhiChu,
+                    data.TaiLieuNop ? JSON.stringify(data.TaiLieuNop) : null,
+                    data.DanhSachLePhi ? JSON.stringify(data.DanhSachLePhi) : null,
+                    data.DanhSachTepDinhKemKhac ? JSON.stringify(data.DanhSachTepDinhKemKhac) : null,
+                    data.DanhSachHoSoBoSung ? JSON.stringify(data.DanhSachHoSoBoSung) : null,
+                    data.DanhSachGiayToBoSung ? JSON.stringify(data.DanhSachGiayToBoSung) : null,
+                    data.DanhSachLePhiBoSung ? JSON.stringify(data.DanhSachLePhiBoSung) : null,
+                    data.DanhSachGiayToKetQua ? JSON.stringify(data.DanhSachGiayToKetQua) : null,
+                    data.DinhDanhCHS ? JSON.stringify(data.DinhDanhCHS) : null,
+                    data.DSKetNoiCSDL ? JSON.stringify(data.DSKetNoiCSDL) : null,
+                    data.NoiNopHoSo, data.HoSoCoThanhPhanSoHoa, data.TaiKhoanDuocXacThucVoiVNeID,
+                    data.DuocThanhToanTrucTuyen, data.NgayTuChoi, data.NgayNopHoSo,
+                    session, maDV, service
+                ];
+
+                const result = await new Promise((res, rej) => {
+                    db.query(sql, params, (err, result) => err ? rej(err) : res(result));
+                });
+
+                db.commit(async (errCommit) => {
+                    if (errCommit) return db.rollback(() => reject(errCommit));
+
+                    try {
+                        // Lấy toàn bộ dữ liệu vừa insert
+                        const sqlSelect = `SELECT * FROM dong_bo_dvc WHERE id = ?`;
+                        const insertedRow = await new Promise((res, rej) => {
+                            db.query(sqlSelect, [result.insertId], (err, rows) => err ? rej(err) : res(rows[0]));
+                        });
+
+                        resolve(insertedRow);
+                    } catch (err) {
+                        reject(err);
+                    }
+                });
+
+            } catch (error) {
+                db.rollback(() => reject(error));
+            }
         });
     });
 }
-function dongbohosolencongdichvucongquocgia(session, maDV, service, data) {
-     return new Promise((resolve, reject) => {
-        const sqlInsert  = `
-            INSERT INTO dong_bo_dvc
-            (session, madonvi, service, data)
-            VALUES (?, ?, ?, ?)
-        `;
-        const paramsInsert = [session, maDV, service, JSON.stringify(data)];
 
-         db.query(sqlInsert, paramsInsert, (err, result) => {
-            if (err) return reject(err);
 
-            const insertedId = result.insertId;
 
-            // Lấy lại bản ghi vừa insert
-            db.query('SELECT * FROM dong_bo_dvc WHERE id = ?', [insertedId], (err2, rows) => {
-                if (err2) return reject(err2);
-                resolve(rows[0]); // Trả về dữ liệu bản ghi
-            });
-        });
-    });
-}
+
 function dongboketquagiaiquyetlencongdichvucongquocgia(session, maDV, service, data) {
      return new Promise((resolve, reject) => {
-        const sqlInsert  = `
-            INSERT INTO dong_bo_kq
-            (session, madonvi, service, data)
-            VALUES (?, ?, ?, ?)
-        `;
-        const paramsInsert = [session, maDV, service, JSON.stringify(data)];
+         const sqlInsert = `
+INSERT INTO dong_bo_kq
+(Session, MaDonVi, service, MaHoSo, MaTTHC, TenTTHC, MaLinhVuc, TenLinhVuc,
+ KenhThucHien, ChuHoSo, LoaiDoiTuong, MaDoiTuong, ThongTinKhac, Email, Fax, SoDienThoai,
+ TrichYeuHoSo, NgayTiepNhan, NgayHenTra, TrangThaiHoSo, NgayTra, ThongTinTra,
+ HinhThuc, NgayKetThucXuLy, DonViXuLy, GhiChu, TaiLieuNop, DanhSachLePhi, DanhSachTepDinhKemKhac,
+ DanhSachHoSoBoSung, DanhSachGiayToBoSung, DanhSachLePhiBoSung, DanhSachGiayToKetQua,
+ DinhDanhCHS, DSKetNoiCSDL, NoiNopHoSo, HoSoCoThanhPhanSoHoa, TaiKhoanDuocXacThucVoiVNeID,
+ DuocThanhToanTrucTuyen, NgayTuChoi, NgayNopHoSo)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`;
+
+const paramsInsert = [
+  session || null,
+  maDV || null,
+  service || null,
+  data.MaHoSo || null,
+  data.MaTTHC || null,
+  data.TenTTHC || null,
+  data.MaLinhVuc || null,
+  data.TenLinhVuc || null,
+  data.KenhThucHien || null,
+  data.ChuHoSo || null,
+  data.LoaiDoiTuong || null,
+  data.MaDoiTuong || null,
+  data.ThongTinKhac || null,
+  data.Email || null,
+  data.Fax || null,
+  data.SoDienThoai || null,
+  data.TrichYeuHoSo || null,
+  data.NgayTiepNhan || null,
+  data.NgayHenTra || null,
+  data.TrangThaiHoSo || null,
+  data.NgayTra || null,
+  data.ThongTinTra || null,
+  data.HinhThuc || null,
+  data.NgayKetThucXuLy || null,
+  data.DonViXuLy || null,
+  data.GhiChu || null,
+  JSON.stringify(data.TaiLieuNop || []) ,
+  JSON.stringify(data.DanhSachLePhi || []),
+  JSON.stringify(data.DanhSachTepDinhKemKhac || []),
+  JSON.stringify(data.DanhSachHoSoBoSung || []),
+  JSON.stringify(data.DanhSachGiayToBoSung || []),
+  JSON.stringify(data.DanhSachLePhiBoSung || []),
+  JSON.stringify(data.DanhSachGiayToKetQua || []),
+  JSON.stringify(data.DinhDanhCHS || []),
+  JSON.stringify(data.DSKetNoiCSDL || []),
+  data.NoiNopHoSo || null,
+  data.HoSoCoThanhPhanSoHoa || null,
+  data.TaiKhoanDuocXacThucVoiVNeID || null,
+  data.DuocThanhToanTrucTuyen || null,
+  data.NgayTuChoi || null,
+  data.NgayNopHoSo || null
+];
+
+
 
          db.query(sqlInsert, paramsInsert, (err, result) => {
             if (err) return reject(err);
@@ -735,6 +982,48 @@ function getToken(username, password, grant_type) {
         scope,
         jti,
     };
+}
+
+
+
+
+function thongkesoluongnguoilaodongthamgiabaohiem(startDate, endDate) {
+    return new Promise((resolve, reject) => {
+        let sql = `
+            SELECT 
+                id, quyetdinhbanhanh, ngaybanhanh, ngayhieuluc
+            FROM thongke_soluong_baohiem
+        `;
+        const conditions = [];
+        const params = [];
+
+        if (startDate && endDate) {
+            conditions.push("ngaybanhanh BETWEEN ? AND ?");
+            params.push(startDate, endDate);
+        }
+        if (conditions.length > 0) {
+            sql += " WHERE " + conditions.join(" AND ");
+        }
+        db.query(sql, params, (err, results) => {
+            if (err) return reject(err);
+            resolve(results);
+        });
+    });
+}
+function laydanhmucketquathutuchanhchinh(page, pagesite) {
+    return new Promise((resolve, reject) => {
+        const offset = (page - 1) * pagesite;
+        const sqlSelect = `
+            SELECT data 
+            FROM dm_kq_tthc
+            LIMIT ?, ?
+        `;
+
+         db.query(sqlSelect , [+offset, +pagesite], (err, result) => {
+            if (err) return reject(err);
+            resolve(result);
+        });
+    });
 }
 module.exports = {
     dmDuongBo,
@@ -788,5 +1077,8 @@ module.exports = {
     dongbosolieuthamdoykiennguoidunglencongdichvucongquocgia,
     dongbohosolencongdichvucongquocgia,
     dongboketquagiaiquyetlencongdichvucongquocgia,
-    getToken
+    getToken,
+
+    thongkesoluongnguoilaodongthamgiabaohiem,
+    laydanhmucketquathutuchanhchinh
 };
