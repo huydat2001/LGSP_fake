@@ -896,11 +896,31 @@ function phanhoihososaiketqua(SoBienNhan, NoiDung, DanhSachGiayToDinhKem) {
     });
 }
 function dongbothongtintaikhoanthuhuongtucongdichvucongquocgia() {
-    return {
-        error_code: "0",
-        error_message: "Thành công",
-        transactionReceipt: "/receipts/20250924_001.pdf"
-    };
+    return new Promise((resolve, reject) => {
+        const query = "SELECT return_url FROM payment_transactions";
+
+        db.query(query, (err, rows) => {
+            if (err) return reject(err);
+
+            if (!rows || rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy dữ liệu",
+                    data: []
+                });
+            }
+
+            const data = rows.map(r => ({
+                transactionReceipt: r.return_url
+            }));
+
+            return resolve({
+                success: true,
+                message: "Lấy dữ liệu đồng bộ thành công",
+                data
+            });
+        });
+    });
 }
 function tracuuthongtincongdan(
     MaYeuCau, MaDichVu, MaCanBo,
@@ -1316,6 +1336,480 @@ function guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua(mahoso) {
         });
     });
 }
+function themmoidonvilienthongtulgsp(code, name, email, phone) {
+    return new Promise((resolve, reject) => {
+        const query = `
+            INSERT INTO articulation_unit (code, name, email, phone)
+            VALUES (?, ?, ?, ?)
+        `;
+        const params = [code, name, email, phone];
+
+        db.query(query, params, (err, result) => {
+            if (err) {
+                if (err.code === "ER_DUP_ENTRY") {
+                    return resolve({
+                        success: false,
+                        message: `Thêm mới đơn vị liên thông thất bại: Mã đơn vị '${code}' đã tồn tại`,
+                    });
+                }
+                return resolve({
+                    success: false,
+                    message: "Thêm mới đơn vị liên thông thất bại: " + err.message,
+                });
+            }
+            db.query("SELECT * FROM don_vi WHERE id = ?", [result.insertId], (err2, rows) => {
+                if (err2) {
+                    return reject(err2);
+                }
+
+                resolve({
+                    success: true,
+                    message: "Thêm mới đơn vị liên thông thành công",
+                });
+            });
+        });
+    });
+}
+function dongbodonvilienthong(code) {
+    return new Promise((resolve, reject) => {
+        let query = `SELECT * FROM don_vi`;
+        let params = [];
+
+        if (code && Array.isArray(code) && code.length > 0) {
+            query += ` WHERE code IN (?)`;
+            params.push(code);
+        } else if (typeof code === "string" && code.trim() !== "") {
+            query += ` WHERE code = ?`;
+            params.push(code.trim());
+        }
+        db.query(query, params, (err, rows) => {
+            if (err) return reject(err);
+            if (rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy đơn vị liên thông",
+                    data: []
+                });
+            }
+            resolve({
+                success: true,
+                message: "Lấy dữ liệu đơn vị liên thông thành công",
+                data: rows
+            });
+        });
+    });
+}
+function chuyendulieubenhandientu(mabenhan) {
+    return new Promise((resolve, reject) => {
+        let query = `SELECT * FROM emr_template`;
+        let params = [];
+
+        if (mabenhan && Array.isArray(mabenhan) && mabenhan.length > 0) {
+            query += ` WHERE code IN (?)`;
+            params.push(mabenhan);
+        } else if (typeof mabenhan === "string" && mabenhan.trim() !== "") {
+            query += ` WHERE code = ?`;
+            params.push(mabenhan.trim());
+        }
+        db.query(query, params, (err, rows) => {
+            if (err) return reject(err);
+            if (rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy bệnh án điện tử",
+                    data: []
+                });
+            }
+            resolve({
+                success: true,
+                message: "Lấy dữ liệu bệnh án điện tử thành công",
+                data: rows
+            });
+        });
+    });
+}
+function laydulieubenhandientutheomabenhan(mabenhan) {
+    return new Promise((resolve, reject) => {
+        let query = `SELECT * FROM emr_template`;
+        let params = [];
+
+        if (mabenhan && Array.isArray(mabenhan) && mabenhan.length > 0) {
+            query += ` WHERE code IN (?)`;
+            params.push(mabenhan);
+        } else if (typeof mabenhan === "string" && mabenhan.trim() !== "") {
+            query += ` WHERE code = ?`;
+            params.push(mabenhan.trim());
+        }
+        db.query(query, params, (err, rows) => {
+            if (err) return reject(err);
+            if (rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy bệnh án điện tử",
+                    data: []
+                });
+            }
+            resolve({
+                success: true,
+                message: "Lấy dữ liệu bệnh án điện tử thành công",
+                data: rows
+            });
+        });
+    });
+}
+function laydanhsachtthccapgiaypheplaixe(filters = {}) {
+    return new Promise((resolve, reject) => {
+        let query = `
+            SELECT t.*, h.*
+            FROM tthc_cap_gplx t
+            LEFT JOIN ho_so_cap_gplx h ON t.ho_so_id = h.id
+            WHERE 1=1
+        `;
+        let params = [];
+
+        // Filter cho bảng tthc_cap_gplx
+        if (filters.ma_tthc) {
+            query += ` AND t.ma_tthc = ?`;
+            params.push(filters.ma_tthc);
+        }
+        if (filters.trang_thai) {
+            query += ` AND t.trang_thai = ?`;
+            params.push(filters.trang_thai);
+        }
+        if (filters.ngay_thuc_hien_start && filters.ngay_thuc_hien_end) {
+            query += ` AND t.ngay_thuc_hien BETWEEN ? AND ?`;
+            params.push(filters.ngay_thuc_hien_start, filters.ngay_thuc_hien_end);
+        }
+
+        // Filter cho bảng ho_so_cap_gplx
+        if (filters.ho_ten) {
+            query += ` AND h.ho_ten LIKE ?`;
+            params.push(`%${filters.ho_ten}%`);
+        }
+        if (filters.hang_gplx) {
+            query += ` AND h.hang_gplx = ?`;
+            params.push(filters.hang_gplx);
+        }
+        if (filters.trang_thai_ho_so) {
+            query += ` AND h.trang_thai_ho_so = ?`;
+            params.push(filters.trang_thai_ho_so);
+        }
+        if (filters.ngay_nop_start && filters.ngay_nop_end) {
+            query += ` AND h.ngay_nop BETWEEN ? AND ?`;
+            params.push(filters.ngay_nop_start, filters.ngay_nop_end);
+        }
+
+        // Phân trang
+        if (filters.limit && filters.offset) {
+            query += ` LIMIT ? OFFSET ?`;
+            params.push(parseInt(filters.limit), parseInt(filters.offset));
+        }
+
+        db.query(query, params, (err, rows) => {
+            if (err) {
+                return reject(new Error(`Lỗi truy vấn cơ sở dữ liệu: ${err.message}`));
+            }
+            if (rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy thủ tục hành chính cấp giấy phép lái xe",
+                    data: []
+                });
+            }
+            resolve({
+                success: true,
+                message: "Lấy danh sách thủ tục hành chính cấp giấy phép lái xe thành công",
+                data: rows
+            });
+        });
+    });
+}
+function laytoanbobaocao(filters = {}, func, access_token, report_code, org, Period) {
+    return new Promise((resolve, reject) => {
+        const updatedFilters = {
+            ...filters,
+            ma_bao_cao: report_code,
+            ma_don_vi: org,
+            ky_bao_cao: Period
+        };
+        let query = `
+            SELECT 
+                bcd.*, 
+                bcls.hanh_dong, bcls.chi_tiet, bcls.nguoi_thuc_hien, bcls.thoi_gian AS thoi_gian_lich_su,
+                bctt.ma_trang_thai, bctt.mo_ta_trang_thai, bctt.phien_ban, bctt.noi_dung_phien_hoi, bctt.thoi_gian_cap_nhat AS thoi_gian_cap_nhat_trang_thai,
+                bcfd.ten_file, bcfd.loai_file, bcfd.kich_thuoc, bcfd.mo_ta AS mo_ta_file, bcfd.dien_giai
+            FROM bao_cao_du_lieu bcd
+            LEFT JOIN bao_cao_lich_su bcls ON bcd.ma_bao_cao = bcls.ma_bao_cao AND bcd.ma_don_vi = bcls.ma_don_vi AND bcd.ky_bao_cao = bcls.ky_bao_cao
+            LEFT JOIN bao_cao_trang_thai bctt ON bcd.ma_bao_cao = bctt.ma_bao_cao AND bcd.ma_don_vi = bctt.ma_don_vi AND bcd.ky_bao_cao = bctt.ky_bao_cao
+            LEFT JOIN bao_cao_file_dinh_kem bcfd ON bcd.ma_bao_cao = bcfd.ma_bao_cao AND bcd.ma_don_vi = bcfd.ma_don_vi AND bcd.ky_bao_cao = bcfd.ky_bao_cao
+            WHERE 1=1
+        `;
+        let params = [];
+        if (updatedFilters.searchText) {
+            const searchPattern = `%${updatedFilters.searchText.trim()}%`;
+            query += `
+                AND (
+                    bcd.ma_bao_cao LIKE ?
+                    OR bcd.ma_chi_tieu LIKE ?
+                    OR bctt.mo_ta_trang_thai LIKE ?
+                    OR bcfd.ten_file LIKE ?
+                    OR bcfd.dien_giai LIKE ?
+                )
+            `;
+            params.push(searchPattern, searchPattern, searchPattern, searchPattern, searchPattern);
+        }
+        if (updatedFilters.ma_bao_cao) {
+            query += ` AND bcd.ma_bao_cao = ?`;
+            params.push(updatedFilters.ma_bao_cao);
+        }
+        if (updatedFilters.ma_don_vi) {
+            query += ` AND bcd.ma_don_vi = ?`;
+            params.push(updatedFilters.ma_don_vi);
+        }
+        if (updatedFilters.ky_bao_cao) {
+            query += ` AND bcd.ky_bao_cao = ?`;
+            params.push(updatedFilters.ky_bao_cao);
+        }
+        if (updatedFilters.ma_chi_tieu) {
+            query += ` AND bcd.ma_chi_tieu = ?`;
+            params.push(updatedFilters.ma_chi_tieu);
+        }
+        if (updatedFilters.ma_trang_thai) {
+            query += ` AND bctt.ma_trang_thai = ?`;
+            params.push(updatedFilters.ma_trang_thai);
+        }
+        if (updatedFilters.ten_file) {
+            query += ` AND bcfd.ten_file LIKE ?`;
+            params.push(`%${updatedFilters.ten_file.trim()}%`);
+        }
+        if (updatedFilters.dien_giai) {
+            query += ` AND bcfd.dien_giai LIKE ?`;
+            params.push(`%${updatedFilters.dien_giai.trim()}%`);
+        }
+        if (updatedFilters.thoi_gian_tao_start && updatedFilters.thoi_gian_tao_end) {
+            query += ` AND bcd.thoi_gian_tao BETWEEN ? AND ?`;
+            params.push(updatedFilters.thoi_gian_tao_start, updatedFilters.thoi_gian_tao_end);
+        }
+        if (updatedFilters.limit && updatedFilters.offset) {
+            query += ` LIMIT ? OFFSET ?`;
+            params.push(parseInt(updatedFilters.limit), parseInt(updatedFilters.offset));
+        }
+        db.query(query, params, (err, rows) => {
+            if (err) {
+                return reject(new Error(`Lỗi truy vấn cơ sở dữ liệu: ${err.message}`));
+            }
+            if (rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy thông tin trạng thái báo cáo",
+                    data: []
+                });
+            }
+            resolve({
+                success: true,
+                message: "Lấy thông tin trạng thái báo cáo thành công",
+                data: rows
+            });
+        });
+    });
+}
+function laythongtintrangthaibaocao( report_code, org, Period) {
+    return new Promise((resolve, reject) => {
+        let query = `
+            SELECT 
+                phien_ban AS version,
+                ma_trang_thai AS code,
+                noi_dung_phien_hoi AS description
+            FROM bao_cao_trang_thai
+            WHERE ma_bao_cao = ? 
+                AND ma_don_vi = ? 
+                AND ky_bao_cao = ?
+        `;
+        let params = [report_code, org, Period];
+
+        db.query(query, params, (err, rows) => {
+            if (err) {
+                return reject(new Error(`Lỗi truy vấn cơ sở dữ liệu: ${err.message}`));
+            }
+            if (rows.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy thông tin trạng thái báo cáo",
+                    data: []
+                });
+            }
+
+            const result = rows.map(row => ({
+                version: row.version,
+                data: {
+                    code: row.code,
+                    description: row.description
+                }
+            }));
+
+            resolve({
+                success: true,
+                message: "Lấy thông tin trạng thái báo cáo thành công",
+                data: result
+            });
+        });
+    });
+}
+function dichvucapnhatthongtintrangthaibaocao(id, updateData) {
+    return new Promise((resolve, reject) => {
+        if (!id) {
+            return resolve({
+                success: false,
+                message: "Thiếu thông tin bắt buộc: id",
+                data: []
+            });
+        }
+        if (!updateData || Object.keys(updateData).length === 0) {
+            return resolve({
+                success: false,
+                message: "Không có dữ liệu để cập nhật",
+                data: []
+            });
+        }
+        const allowedFields = [
+            'ma_bao_cao',
+            'ma_don_vi',
+            'ky_bao_cao',
+            'ma_trang_thai',
+            'mo_ta_trang_thai',
+            'phien_ban',
+            'noi_dung_phien_hoi',
+            'thoi_gian_cap_nhat',
+            'nguoi_cap_nhat',
+            'loai_cap_nhat'
+        ];
+        const fieldsToUpdate = Object.keys(updateData).filter(field => allowedFields.includes(field));
+        if (fieldsToUpdate.length === 0) {
+            return resolve({
+                success: false,
+                message: "Không có trường hợp lệ để cập nhật",
+                data: []
+            });
+        }
+        const formatDateForMySQL = (date) => {
+            if (!date) return null;
+            const d = new Date(date);
+            if (isNaN(d.getTime())) return null;
+            return d.toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).replace('T', ' ').split('.')[0];
+        };
+        const finalUpdateData = {
+            ...updateData,
+            thoi_gian_cap_nhat: updateData.thoi_gian_cap_nhat
+                ? formatDateForMySQL(updateData.thoi_gian_cap_nhat)
+                : formatDateForMySQL(new Date())
+        };
+        db.query('SELECT id FROM bao_cao_trang_thai WHERE id = ?', [id], (checkErr, checkResult) => {
+            if (checkErr) {
+                return reject(new Error(`Lỗi khi kiểm tra bản ghi: ${checkErr.message}`));
+            }
+            if (checkResult.length === 0) {
+                return resolve({
+                    success: false,
+                    message: "Không tìm thấy bản ghi với id này",
+                    data: []
+                });
+            }
+            const setClause = fieldsToUpdate.map(field => `${field} = ?`).join(', ');
+            const params = fieldsToUpdate.map(field => finalUpdateData[field]).concat([id]);
+            const updateQuery = `
+                UPDATE bao_cao_trang_thai
+                SET ${setClause}
+                WHERE id = ?
+            `;
+            db.query(updateQuery, params, (err, result) => {
+                if (err) {
+                    if (err.code === 'ER_DUP_ENTRY') {
+                        return resolve({
+                            success: false,
+                            message: "Cập nhật thất bại do trùng lặp khóa unique_trang_thai",
+                            data: []
+                        });
+                    }
+                    return reject(new Error(`Lỗi khi cập nhật cơ sở dữ liệu: ${err.message}`));
+                }
+                if (result.affectedRows === 0) {
+                    return resolve({
+                        success: false,
+                        message: "Không tìm thấy bản ghi để cập nhật",
+                        data: []
+                    });
+                }
+                const selectQuery = `
+                    SELECT 
+                        phien_ban AS version,
+                        ma_trang_thai AS code,
+                        noi_dung_phien_hoi AS description
+                    FROM bao_cao_trang_thai
+                    WHERE id = ?
+                `;
+                db.query(selectQuery, [id], (selectErr, rows) => {
+                    if (selectErr) {
+                        return reject(new Error(`Lỗi khi truy vấn bản ghi đã cập nhật: ${selectErr.message}`));
+                    }
+                    const responseData = rows.map(row => ({
+                        version: row.version,
+                        data: {
+                            code: row.code,
+                            description: row.description
+                        },
+                        code: row.code
+                    }));
+                    resolve({
+                        success: true,
+                        message: "Cập nhật thông tin trạng thái báo cáo thành công",
+                        data: responseData
+                    });
+                });
+            });
+        });
+    });
+}
+function capnhattrangthaivanbantoilgsp(docid, status) {
+    return new Promise((resolve, reject) => {
+        const sqlUpdate = `
+            UPDATE van_ban_lien_thong_LGSP
+            SET Status = ?
+            WHERE DocId = ?
+        `;
+        const paramsUpdate = [status, docid];
+        db.query(sqlUpdate, paramsUpdate, (err, result) => {
+            if (err) {
+                return reject(new Error(`Lỗi khi cập nhật trạng thái: ${err.message}`));
+            }
+
+            if (result.affectedRows === 0) {
+                return resolve({ success: false, message: `Không tìm thấy văn bản với DocId: ${docid}` });
+            }
+
+            resolve({ success: true, message: `Cập nhật trạng thái thành công cho văn bản với DocId: ${docid}` });
+        });
+    });
+}
+function laychitietmotvanbanlienthongtulgsp(docid) {
+    return new Promise((resolve, reject) => {
+        const sqlSelect = `
+            SELECT * FROM van_ban_lien_thong_LGSP
+            WHERE DocId = ?
+        `;
+        const paramsSelect = [docid];
+        db.query(sqlSelect, paramsSelect, (err, result) => {
+            if (err) {
+                return reject(new Error(`Lỗi khi truy vấn văn bản: ${err.message}`));
+            }
+
+            if (result.length === 0) {
+                return resolve({ success: false, message: `Không tìm thấy văn bản với DocId: ${docid}`, data: [] });
+            }
+
+            resolve({ success: true, message: `Lấy chi tiết văn bản thành công cho DocId: ${docid}`, data: result });
+        });
+    });
+}
 module.exports = {
     dmDuongBo,
     layDuLieuTTHC,
@@ -1381,5 +1875,14 @@ module.exports = {
     laydulieuvesolieuquyhoachsudungdat,
     laydanhsachthutuchanhchinh,
     chuyenhosotuphanmemmotcuasangphanmemqlvbtndh,
-    guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua
+    guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua,
+    themmoidonvilienthongtulgsp,
+    dongbodonvilienthong,
+    chuyendulieubenhandientu,
+    laydulieubenhandientutheomabenhan,
+    laydanhsachtthccapgiaypheplaixe,
+    laythongtintrangthaibaocao,
+    dichvucapnhatthongtintrangthaibaocao,
+    capnhattrangthaivanbantoilgsp,
+    laychitietmotvanbanlienthongtulgsp
 };

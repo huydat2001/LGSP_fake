@@ -881,11 +881,17 @@ async function phanhoihososaiketqua(req, res) {
 async function dongbothongtintaikhoanthuhuongtucongdichvucongquocgia(req, res) {
     try {
         const result = await fakeDMLgspService.dongbothongtintaikhoanthuhuongtucongdichvucongquocgia();
-
+        if (!result.success) {
+            return res.status(404).json({
+                code: 404,
+                message: result.message,
+                data: result.data
+            });
+        }
         return res.status(200).json({
             code: 200,
-            message: result.error_message || "Đồng bộ thông tin tài khoản thụ hưởng thành công",
-            data: result
+            message: result.message,
+            data: result.data
         });
     } catch (error) {
         console.error("Lỗi khi truy vấn:", error);
@@ -1152,6 +1158,314 @@ async function guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua(req, res) 
         console.error("Lỗi khi truy vấn:", error);
     }
 }
+async function themmoidonvilienthongtulgsp(req, res) {
+    try {
+        const requiredKeys = [
+            "code",
+            "name",
+            "email",
+            "phone"
+        ];
+        const emptyFields = requiredKeys.filter( key => req.body[key] === "" || req.body[key] === null || req.body[key] === undefined ); 
+        if (emptyFields.length > 0) { 
+            return res.status(400).json({ success: false, code: 400, message: `Không được để trống các trường: ${emptyFields.join(", ")}` }); }
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({
+                success: false,
+                code: 400,
+                message: validation.message
+            });
+        }
+        const { code, name, email, phone } = req.body;
+
+        const result = await fakeDMLgspService.themmoidonvilienthongtulgsp(code, name, email, phone);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy hồ sơ",
+                code: "404",
+            });
+        }
+
+        return res.status(200).json({
+            message: result.message || "Gửi kết quả giải quyết HS từ phần mềm QLVB&TNĐH sang phần mềm một cửa thành công",
+            code: "200",
+        })
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function dongbodonvilienthong(req, res) {
+    try {
+        const { code } = req.body;
+        const result = await fakeDMLgspService.dongbodonvilienthong(code);
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy đơn vị liên thông",
+                code: "404",
+                data: result.data
+            });
+        }
+        return res.status(200).json({
+            message: result.message || "Lấy dữ liệu đơn vị liên thông thành công",
+            code: "200",
+            data: result.data
+        });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function chuyendulieubenhandientu(req, res) {
+    try {
+        const { mabenhan } = req.body;
+        const result = await fakeDMLgspService.chuyendulieubenhandientu(mabenhan);
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy bệnh án điện tử",
+                code: "404",
+                data: result.data
+            });
+        }
+        return res.status(200).json({
+            message: result.message || "Lấy dữ liệu bệnh án điện tử thành công",
+            code: "200",
+            data: result.data
+        });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function laydulieubenhandientutheomabenhan(req, res) {
+    try {
+        const { mabenhan } = req.body;
+        const result = await fakeDMLgspService.laydulieubenhandientutheomabenhan(mabenhan);
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy bệnh án điện tử",
+                code: "404",
+                data: result.data
+            });
+        }
+        return res.status(200).json({
+            message: result.message || "Lấy dữ liệu bệnh án điện tử thành công",
+            code: "200",
+            data: result.data
+        });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function laydanhsachtthccapgiaypheplaixe(req, res) {
+    try {
+        const {
+            ma_tthc,
+            trang_thai,
+            ngay_thuc_hien_start,
+            ngay_thuc_hien_end,
+            ho_ten,
+            hang_gplx,
+            trang_thai_ho_so,
+            ngay_nop_start,
+            ngay_nop_end,
+            limit = 10,
+            offset = 0
+        } = req.query;
+
+        const filters = {
+            ma_tthc,
+            trang_thai,
+            ngay_thuc_hien_start,
+            ngay_thuc_hien_end,
+            ho_ten,
+            hang_gplx,
+            trang_thai_ho_so,
+            ngay_nop_start,
+            ngay_nop_end,
+            limit,
+            offset
+        };
+
+        const result = await fakeDMLgspService.laydanhsachtthccapgiaypheplaixe(filters);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy thủ tục hành chính cấp giấy phép lái xe",
+                code: "404",
+                data: result.data
+            });
+        }
+        return res.status(200).json({
+            message: result.message || "Lấy danh sách thủ tục hành chính cấp giấy phép lái xe thành công",
+            code: "200",
+            data: result.data
+        });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function laytoanbobaocao(req, res) {
+    try {
+        const { func, access_token, report_code, org, Period } = req.body;
+        const {
+            searchText,
+            ma_trang_thai,
+            ten_file,
+            dien_giai,
+            thoi_gian_tao_start,
+            thoi_gian_tao_end,
+            limit = 10,
+            offset = 0,
+        } = req.query;
+
+        const filters = {
+            ma_bao_cao: report_code,
+            ma_don_vi: org,
+            ky_bao_cao: Period,
+            searchText,
+            ma_trang_thai,
+            ten_file,
+            dien_giai,
+            thoi_gian_tao_start,
+            thoi_gian_tao_end,
+            limit: parseInt(limit),
+            offset: parseInt(offset),
+        };
+
+        const result = await fakeDMLgspService.laytoanbobaocao(filters, func, access_token, report_code, org, Period);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy thủ tục hành chính cấp giấy phép lái xe",
+                code: "404",
+                data: result.data
+            });
+        }
+        return res.status(200).json({
+            message: result.message || "Lấy danh sách thủ tục hành chính cấp giấy phép lái xe thành công",
+            code: "200",
+            data: result.data
+        });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function laythongtintrangthaibaocao(req, res) {
+    try {
+        const { report_code, org, Period } = req.body;
+
+        const requiredKeys = [
+            "report_code", 
+            "org",
+            "Period"
+        ];
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({ status: "error", message: validation.message });
+        }
+        
+        const result = await fakeDMLgspService.laythongtintrangthaibaocao(report_code, org, Period);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không tìm thấy thủ tục hành chính cấp giấy phép lái xe",
+                code: "404",
+                data: result.data
+            });
+        }
+        return res.status(200).json({
+            message: result.message || "Lấy danh sách thủ tục hành chính cấp giấy phép lái xe thành công",
+            code: "200",
+            data: result.data
+        });
+    } catch (error) {
+        console.error("Lỗi khi truy vấn:", error);
+    }
+}
+async function dichvucapnhatthongtintrangthaibaocao(req, res) {
+    try {
+        const { id, ...updateData } = req.body;
+        const requiredKeys = ['id'];
+        const validation = validateData({id}, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({ status: "error", message: validation.message });
+        }
+        const result = await fakeDMLgspService.dichvucapnhatthongtintrangthaibaocao(id, updateData);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không thể cập nhật thông tin trạng thái báo cáo",
+                code: "404",
+                data: result.data
+            });
+        }
+        return res.status(200).json({
+            message: result.message || "Cập nhật thông tin trạng thái báo cáo thành công",
+            code: "200",
+            data: result.data
+        });
+    } catch (error) {
+        console.error("Lỗi khi cập nhật:", error);
+        return res.status(500).json({
+            message: "Lỗi server khi cập nhật thông tin trạng thái báo cáo",
+            code: "500",
+            data: []
+        });
+    }
+}
+async function capnhattrangthaivanbantoilgsp(req, res) {
+    try {
+        const { docid, status } = req.body;
+        const requiredKeys = ['docid', 'status'];
+        const validation = validateData(req.body, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({ status: "error", message: validation.message });
+        }
+        const result = await fakeDMLgspService.capnhattrangthaivanbantoilgsp(docid, status);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không thể cập nhật thông tin trạng thái báo cáo",
+                code: "404",
+                data: result.data
+            });
+        }
+        return res.status(200).json({
+            message: result.message || "Cập nhật thông tin trạng thái báo cáo thành công",
+            code: "200",
+            data: result.data
+        });
+    } catch (error) {
+        console.error("Lỗi khi cập nhật:", error);
+    }
+}
+async function laychitietmotvanbanlienthongtulgsp(req, res) {
+    try {
+        const { docid } = req.body;
+        console.log('req.body');
+        const requiredKeys = ['docid'];
+        const validation = validateData({ docid }, requiredKeys);
+        if (!validation.valid) {
+            return res.status(400).json({ status: "error", message: validation.message });
+        }
+        const result = await fakeDMLgspService.laychitietmotvanbanlienthongtulgsp(docid);
+
+        if (!result.success) {
+            return res.status(404).json({
+                message: result.message || "Không thể lấy thông tin văn bản",
+                code: "404",
+                data: result.data
+            });
+        }
+        return res.status(200).json({
+            message: result.message || "Lấy thông tin văn bản thành công",
+            code: "200",
+            data: result.data
+        });
+    } catch (error) {
+        console.error("Lỗi khi cập nhật:", error);
+    }
+}
 module.exports = {
     dmDuongBo,
     layDuLieuTTHC,
@@ -1217,5 +1531,14 @@ module.exports = {
     laydulieuvesolieuquyhoachsudungdat,
     laydanhsachthutuchanhchinh,
     chuyenhosotuphanmemmotcuasangphanmemqlvbtndh,
-    guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua
+    guiketquagiaiquyethstuphanmemqlvbtndhsangphanmemmotcua,
+    themmoidonvilienthongtulgsp,
+    dongbodonvilienthong,
+    chuyendulieubenhandientu,
+    laydulieubenhandientutheomabenhan,
+    laydanhsachtthccapgiaypheplaixe,
+    laythongtintrangthaibaocao,
+    dichvucapnhatthongtintrangthaibaocao,
+    capnhattrangthaivanbantoilgsp,
+    laychitietmotvanbanlienthongtulgsp
 };
